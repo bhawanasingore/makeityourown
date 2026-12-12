@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Festive Tree</title>
-<meta name="claude:search" content="A Merry Christmas page on grainy denim-blue paper with an interactive 3D Christmas tree. Make it yours: write a wish, switch the string lights and snow on or off, recolour baubles in classic, glass, candy-stripe, glitter or lacquered finishes, give them little pictures, memory notes or your own photos sealed inside the glass, then save a video of the tree to send. Old shared links still open the tree they carry. A personal holiday card maker.">
+<meta property="og:title" content="A Christmas tree for you">
+<meta property="og:description" content="Open it, brush the branches and tap the baubles to see the memories inside.">
+<meta property="og:image" content="https://makeityourown.vercel.app/preview.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A Merry Christmas page on grainy denim-blue paper with an interactive 3D Christmas tree. Make it yours: write a wish, switch the string lights and snow on or off, recolour baubles in classic, glass, candy-stripe, glitter or lacquered finishes, give them little pictures, memory notes or your own photos sealed inside the glass, then share a private link that opens the live tree with the photos inside, or save a video. A personal holiday card maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Work+Sans:ital,wght@0,300;0,600;1,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -159,15 +164,18 @@ body.editing .lay,body.editing .cta,body.editing .ttl{display:none}
       <p class="lab">Picture</p><div class="row" id="icRow" role="group" aria-label="Picture"></div>
       <label class="f"><span>Memory note</span><input id="fNote" maxlength="60" placeholder="Our trip to Lisbon" autocomplete="off"></label>
       <div class="row"><label class="btn2" for="fPhoto">Add a photo</label><input id="fPhoto" class="vh" type="file" accept="image/*"><button class="btn2" id="rmPhoto" type="button" hidden>Remove photo</button></div>
-      <p class="fine">Your photo is sealed inside the glass, in the finish you picked. Photos stay on this device and appear in your video.</p>
+      <p class="fine">Your photo is sealed inside the glass, in the finish you picked. Photos stay on this device until you share. Then they're locked so only people with your link can see them.</p>
     </div>
   </div>
   <div class="eds">
     <h3>Share it</h3>
     <div class="col">
-      <button class="btnP" id="bVid" type="button">Save video</button>
+      <button class="btnP" id="bShare" type="button">Share your tree</button>
+      <button class="btn2" id="bVid" type="button">Save video</button>
     </div>
-    <p class="fine" id="vidNote">Records a short video of your tree, with your wish and your photos, to send in WhatsApp, iMessage or anywhere else. It's made on this device.</p>
+    <input id="linkOut" class="linkout" readonly hidden aria-label="Your link">
+    <p class="fine">Makes a private link to your tree, with your photos inside the baubles. Only people with the link can open it, and it's deleted after 30 days.</p>
+    <p class="fine" id="vidNote">Or save a short video of your tree to send.</p>
   </div>
 </aside>
 <div id="note" class="note" hidden role="dialog" aria-modal="true" aria-label="Memory"><div class="nc"><canvas id="noteImg" width="512" height="512"></canvas><p id="noteTxt"></p><button class="btn2" id="noteClose" type="button">Close</button></div></div>
@@ -896,11 +904,11 @@ function setMode(m){
   ctaB.textContent=m==='view'?'Make your own':'Make it yours';
   showMessage(m==='view');if(m!=='edit'){sel=null;refreshForm()}resize();
 }
-function enterView(isPreview){preview=isPreview;hidePhotos=true;orn.forEach(applyOrn);setMode('view');
+function enterView(isPreview,withPhotos){preview=isPreview;hidePhotos=!withPhotos;orn.forEach(applyOrn);setMode('view');
   if(orn.some(hasMem)&&matchMedia('(max-aspect-ratio: 1/1)').matches){say('Tap the baubles with pictures to open the memories');setTimeout(()=>toast.classList.remove('on'),3200)}}
 function enterEdit(){preview=false;if(hidePhotos){hidePhotos=false;orn.forEach(applyOrn)}setMode('edit');refreshLink()}
 ctaB.addEventListener('click',()=>{
-  if(mode==='view'&&!preview){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}applyDesign({});saveDraft()}
+  if(mode==='view'&&!preview){try{history.replaceState(null,'',(location.pathname.startsWith('/t/')?'/':location.pathname)+location.search)}catch(e){}applyDesign({});saveDraft()}
   enterEdit()});
 $('#edClose').addEventListener('click',()=>setMode('normal'));
 $('#pvBack').addEventListener('click',enterEdit);
@@ -1012,9 +1020,76 @@ else{
   if(!askMotion){gotMotion=false;setMotion(true);setTimeout(()=>{if(tiltOn&&!gotMotion)setMotion(false)},2000)}
 }
 
+/* share: the tree and its photos are locked (encrypted) on this device, saved on the site for 30 days,
+   and opened with a private link whose key never reaches the server */
+const bShare=$('#bShare'),SHARE_DAYS=30;
+const b64u=u8=>{let s='';for(const b of u8)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const fromB64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const canShare=()=>{let framed=true;try{framed=window.top!==window}catch(e){}return !framed&&/^https?:$/.test(location.protocol)};
+const fp=()=>JSON.stringify(design())+orn.map(o=>o.photo?(o.photo.__id||(o.photo.__id=Math.random().toString(36).slice(2))):'').join(',');
+let sharing=false,lastUrl='',lastFp='';
+const shareTitle=()=>D.to?'A Christmas tree for '+D.to:'A Christmas tree for you';
+async function sendLink(url){
+  if(navigator.share){try{await navigator.share({title:shareTitle(),text:shareTitle()+'. Open it and tap the baubles.',url});return true}
+    catch(e){if(e&&e.name==='AbortError')return true}}
+  linkOut.hidden=false;linkOut.value=url;
+  try{await navigator.clipboard.writeText(url);say('Link copied. Paste it into a message.')}
+  catch(e){linkOut.focus();linkOut.select();say('Copy the link from the box below.')}
+  setTimeout(()=>toast.classList.remove('on'),3200);return false;
+}
+bShare.addEventListener('click',async()=>{
+  if(sharing)return;
+  if(!canShare()){say('Sharing works on your website. Open the tree there to share it.');setTimeout(()=>toast.classList.remove('on'),3600);return}
+  if(lastUrl&&lastFp===fp()){sendLink(lastUrl);return}
+  sharing=true;bShare.disabled=true;bShare.textContent='Wrapping your tree…';
+  try{
+    const photos={};orn.forEach((o,i)=>{if(o.photo)photos[i]=o.photo.toDataURL('image/jpeg',0.82)});
+    const plain=new TextEncoder().encode(JSON.stringify({v:2,d:design(),p:photos}));
+    const key=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const ck=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']);
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},ck,plain));
+    const body=new Uint8Array(12+ct.length);body.set(iv);body.set(ct,12);
+    const r=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.id)throw new Error(j.error||"Your tree couldn't be saved. Please try again.");
+    lastUrl=`${location.origin}/t/${j.id}#k-${b64u(key)}`;lastFp=fp();
+    linkOut.hidden=false;linkOut.value=lastUrl;bShare.textContent='Send your link';
+    const sent=await sendLink(lastUrl);
+    if(!sent){say('Your link is ready. Tap Send your link.');setTimeout(()=>toast.classList.remove('on'),3200)}
+  }catch(e){say(e.message||"Couldn't share right now. Please try again.");setTimeout(()=>toast.classList.remove('on'),3800);bShare.textContent='Share your tree'}
+  finally{sharing=false;bShare.disabled=false;if(!lastUrl||lastFp!==fp())bShare.textContent='Share your tree'}
+});
+setInterval(()=>{if(lastUrl&&lastFp!==fp()&&!sharing){bShare.textContent='Share your tree'}},1500);
+
+/* open a tree someone shared with you */
+async function openShared(id,k){
+  say('Unwrapping your tree…');
+  try{
+    if(!k)throw new Error('key');
+    const r=await fetch('/api/tree?id='+id);
+    if(r.status===404||r.status===410)throw new Error('gone');
+    if(!r.ok)throw new Error('load');
+    const buf=new Uint8Array(await r.arrayBuffer());
+    const ck=await crypto.subtle.importKey('raw',fromB64u(k),'AES-GCM',false,['decrypt']);
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},ck,buf.slice(12));
+    const data=JSON.parse(new TextDecoder().decode(plain));
+    applyDesign(data.d);
+    const ps=data.p||{};
+    await Promise.all(Object.keys(ps).map(i=>new Promise(res=>{const o=orn[i|0],src=ps[i];
+      if(!o||typeof src!=='string'||!src.startsWith('data:image/jpeg;base64,'))return res();
+      const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').drawImage(im,0,0,512,512);o.photo=c;res()};im.onerror=()=>res();im.src=src})));
+    enterView(false,true);toast.classList.remove('on');return true;
+  }catch(e){
+    say(e.message==='gone'?'This tree has melted away. Shared trees last 30 days.':"This tree couldn't be opened. Check that the whole link was copied.");
+    setTimeout(()=>toast.classList.remove('on'),4500);try{history.replaceState(null,'','/')}catch(_){}return false;
+  }
+}
+
 /* open a shared tree, or bring back this device's draft */
 async function boot(){
   orn.forEach(applyOrn);
+  const sm=location.pathname.match(/^\/t\/([a-z2-9]{12})\/?$/);
+  if(sm&&await openShared(sm[1],location.hash.startsWith('#k-')?location.hash.slice(3):''))return;
   const h=location.hash;
   if(h.startsWith('#t-')){try{applyDesign(await unpack(h.slice(3)));enterView(false);return}catch(e){say('This link looks incomplete, so here is the tree without the message.');setTimeout(()=>toast.classList.remove('on'),3200)}}
   if(mode==='view'){preview=false;hidePhotos=false;setMode('normal')}
