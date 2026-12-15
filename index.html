@@ -716,19 +716,26 @@ hookPts.frustumCulled=false;hookPts.renderOrder=5;scene.add(hookPts);
 const magLine=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:'#ffd98a',transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,depthTest:false}));
 magLine.frustumCulled=false;scene.add(magLine);
 
-/* presents, gift-wrapped in the patterns */
+/* presents: deep red paper with a soft sheen, glossy burgundy satin ribbons and bows */
 const presents=[];
-[['#a3141d',1.75,1.25,0.42,0.3],['#7fbf9f',2.3,1.45,0.27,-0.2],['#d9b25c',-1.85,1.35,0.36,-0.4],['#a3141d',-1.3,1.95,0.25,0.5]].forEach(([bc,x,z,s,ry])=>{
-  const g=new T.Group(),box=new T.Mesh(new T.BoxGeometry(s*1.25,s*0.72,s),new T.MeshStandardMaterial({color:'#ffffff',roughness:0.6}));
-  const rm=new T.MeshStandardMaterial({color:'#f3efe8',roughness:0.5}),bm=new T.MeshStandardMaterial({color:bc,roughness:0.35,metalness:0.2});
-  const bow=new T.Mesh(new T.TorusGeometry(s*0.16,s*0.05,10,24),bm);bow.position.y=s*0.44;const bow2=bow.clone();bow.rotation.y=0.6;bow2.rotation.y=-0.9;
-  g.add(box,new T.Mesh(new T.BoxGeometry(s*1.27,s*0.74,s*0.14),rm),new T.Mesh(new T.BoxGeometry(s*0.14,s*0.74,s*1.02),rm),bow,bow2);
+const paperTex=canvasTex(256,256,(g,w,h)=>{const r=mul(311);g.fillStyle='#741619';g.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){const v=r();g.fillStyle=v<0.5?`rgba(70,10,14,${0.05+r()*0.08})`:`rgba(230,120,115,${0.03+r()*0.05})`;g.fillRect(r()*w,r()*h,1+r()*3,1)}
+  for(let i=0;i<40;i++){g.strokeStyle=`rgba(255,190,180,${0.03+r()*0.05})`;g.lineWidth=1;g.beginPath();const y=r()*h;g.moveTo(0,y);g.bezierCurveTo(w*0.3,y+r()*8-4,w*0.7,y+r()*8-4,w,y+r()*6-3);g.stroke()}});
+paperTex.encoding=T.sRGBEncoding;paperTex.wrapS=paperTex.wrapT=T.RepeatWrapping;
+const paperMat=new T.MeshPhysicalMaterial({map:paperTex,roughness:0.48,metalness:0.18,clearcoat:0.2,clearcoatRoughness:0.5,sheen:0.35,sheenColor:new T.Color('#c8545c'),sheenRoughness:0.45,envMapIntensity:0.7});
+const satin=new T.MeshPhysicalMaterial({color:'#5c0914',roughness:0.3,metalness:0.05,sheen:1,sheenColor:new T.Color('#d8344c'),sheenRoughness:0.25,clearcoat:0.5,clearcoatRoughness:0.25,envMapIntensity:1.3});
+function makeBow(k){const b=new T.Group(),loop=new T.TorusGeometry(0.17*k,0.03*k,10,36);
+  for(const sg of [-1,1]){const l=new T.Mesh(loop,satin);l.scale.set(1.35,0.62,1);l.position.set(sg*0.19*k,0.08*k,0);l.rotation.set(-0.5,sg*0.22,sg*0.3);b.add(l);
+    const tl=new T.Mesh(new T.BoxGeometry(0.12*k,0.01*k,0.38*k),satin);tl.position.set(sg*0.08*k,0.006*k,0.17*k);tl.rotation.y=sg*0.5;b.add(tl)}
+  const knot=new T.Mesh(new T.SphereGeometry(0.06*k,14,10),satin);knot.scale.set(1.1,0.85,1.2);knot.position.y=0.05*k;b.add(knot);return b}
+[[1.75,1.25,0.42,0.3],[2.3,1.45,0.27,-0.2],[-1.85,1.35,0.36,-0.4],[-1.3,1.95,0.25,0.5]].forEach(([x,z,s,ry])=>{
+  const g=new T.Group(),box=new T.Mesh(new T.BoxGeometry(s*1.25,s*0.72,s),paperMat);
+  const bw=s*0.17;g.add(box,new T.Mesh(new T.BoxGeometry(s*1.262,s*0.734,bw),satin),new T.Mesh(new T.BoxGeometry(bw,s*0.734,s*1.012),satin));
+  const bow=makeBow(s*1.25);bow.position.y=s*0.367;bow.rotation.y=0.3;g.add(bow);
   g.position.set(x,s*0.36,z);g.rotation.y=ry;scene.add(g);
   const sh=new T.Mesh(new T.PlaneGeometry(s*2.4,s*2.2),new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(x,0.006,z);scene.add(sh);
   box.userData.p={g,base:s*0.36,y:0,v:0,h:false};presents.push(box)});
-const WRAP_DEFAULT=[1,5,9,6];
-function setWrap(w){presents.forEach((b,i)=>{const ids=w<0?WRAP_DEFAULT:[w,(w+5)%12,(w+8)%12,(w+3)%12];b.material.map=patTex(ids[i],1.2,1.2);b.material.color.set('#ffffff');b.material.needsUpdate=true})}
-setWrap(-1);
+function setWrap(){}
 
 /* ---- the setting: a flat wallpaper, or a cozy room with the wallpaper on its walls ---- */
 let WALL=-1,ROOM=false,roomG=null,wallMat=null,_bw=null;
