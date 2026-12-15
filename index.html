@@ -9,7 +9,7 @@
 <meta property="og:image" content="https://makeityourown.vercel.app/preview.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="A Merry Christmas page on grainy denim-blue paper with an interactive 3D Christmas tree. Make it yours: write a wish, switch the string lights and snow on or off, recolour baubles in classic, glass, candy-stripe, glitter or lacquered finishes, give them little pictures, memory notes or your own photos sealed inside the glass, then share a private link that opens the live tree with the photos inside, or save a video. A personal holiday card maker.">
+<meta name="claude:search" content="A Merry Christmas page on grainy denim-blue paper with an interactive 3D Christmas tree. Make it yours: write a wish, switch the string lights and snow on or off, recolour baubles in classic, glass, candy-stripe, glitter or lacquered finishes, give them little pictures, memory notes or your own photos sealed inside the glass, then preview it and share a private link that opens the live tree with the photos inside, or save a video. Pinch to zoom on phones. A personal holiday card maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Work+Sans:ital,wght@0,300;0,600;1,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -170,7 +170,7 @@ body.editing .lay,body.editing .cta,body.editing .ttl{display:none}
   <div class="eds">
     <h3>Share it</h3>
     <div class="col">
-      <button class="btnP" id="bShare" type="button">Share your tree</button>
+      <button class="btnP" id="bShare" type="button">Preview and share</button>
       <button class="btn2" id="bVid" type="button">Save video</button>
     </div>
     <input id="linkOut" class="linkout" readonly hidden aria-label="Your link">
@@ -180,7 +180,92 @@ body.editing .lay,body.editing .cta,body.editing .ttl{display:none}
 </aside>
 <div id="note" class="note" hidden role="dialog" aria-modal="true" aria-label="Memory"><div class="nc"><canvas id="noteImg" width="512" height="512"></canvas><p id="noteTxt"></p><button class="btn2" id="noteClose" type="button">Close</button></div></div>
 <div id="recov" class="recov" hidden><div class="rc">Recording your video<div class="bar2"><i id="recBar"></i></div></div></div>
-<div id="pvbar" class="pvbar" hidden><span>Preview of what they'll see</span><button class="btn2" id="pvBack" type="button">Back to editing</button></div>
+<div id="pvbar" class="pvbar" hidden role="region" aria-label="Preview">
+  <p class="pvl">This is what they'll see</p>
+  <div class="pvr"><button class="btn2" id="pvBack" type="button">Edit</button><button class="btnP" id="pvSend" type="button">Send</button></div>
+  <input id="pvLink" class="linkout" readonly hidden aria-label="Your link">
+</div>
+<style>
+/* preview before sending */
+.pvbar{top:auto;bottom:7vh;flex-direction:column;align-items:stretch;gap:8px;padding:12px;border-radius:22px;white-space:normal;width:min(360px,calc(100vw - 32px))}
+.pvl{margin:0;text-align:center;font:600 14px/1.3 "Work Sans",system-ui,sans-serif;color:#4a6290}
+.pvr{display:flex;gap:8px}.pvr button{flex:1}
+.pvbar .linkout{margin:0}
+body.viewing #toast{bottom:calc(7vh + 130px)}
+@media (max-aspect-ratio:1/1){.pvbar{bottom:calc(4vh + 64px)}body.viewing #toast{bottom:calc(4vh + 190px)}}
+/* small cards: decorate one bauble, write the wish */
+.card{position:fixed;z-index:7;background:#fff;color:#1d3a6b;border-radius:20px;padding:12px 16px 16px;width:min(340px,calc(100vw - 24px));box-shadow:0 12px 40px rgba(10,30,70,.35);font:400 15px/1.45 "Work Sans",system-ui,sans-serif}
+.card[hidden],.tapui[hidden],.pf section[hidden],.pfnav [hidden]{display:none}
+.card [hidden],.pf [hidden],.ed [hidden]{display:none!important}
+body.editing.flow-tap .tools,body.editing.flow-photos .tools{display:none}
+.cardh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cardh strong{font:400 20px/1 "Bowlby One",Impact,sans-serif;color:#2f6fe0}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:10px 0 2px;padding-bottom:2px}
+.tabs button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid #cbd8ee;background:#fff;color:#1d3a6b;font:600 13px "Work Sans",system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:#2f6fe0;border-color:#2f6fe0;color:#fff}
+.tabs button:focus-visible{outline:2px solid #13294f;outline-offset:2px}
+.wishc{left:50%;bottom:7vh;transform:translateX(-50%)}
+.wishc .btnP{width:100%;margin-top:4px}
+@media (max-aspect-ratio:1/1),(max-width:700px){
+  .card{left:0!important;right:0;top:auto!important;bottom:0;transform:none;width:auto;border-radius:22px 22px 0 0;max-height:62vh;overflow:auto;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  body.cardopen .tapbar,body.cardopen #pf{display:none}}
+/* flow: tap the tree */
+.tapx{position:fixed;top:14px;right:14px;z-index:6;background:#fff;box-shadow:0 4px 14px rgba(10,30,70,.3)}
+.tapbar{position:fixed;left:50%;transform:translateX(-50%);bottom:7vh;z-index:5;display:grid;gap:10px;justify-items:center;width:min(440px,calc(100vw - 24px))}
+.taph{margin:0;color:#fff;text-align:center;font:500 16px/1.35 "Work Sans",system-ui,sans-serif;text-shadow:0 1px 8px rgba(10,30,90,.55)}
+.tapbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tapbtns .btn2{background:#fff}
+@media (max-aspect-ratio:1/1){.tapbar{bottom:max(4vh,env(safe-area-inset-bottom))}}
+body.flow-tap.editing .lay{display:block}
+body.flow-tap.editing .lay .m{display:none}
+body.flow-tap.editing .ttl{display:block}
+body.flow-tap.editing .lay .l,body.flow-tap.editing .lay .r{pointer-events:auto;cursor:pointer;outline:1.5px dashed rgba(255,255,255,.75);outline-offset:10px;border-radius:6px}
+/* flow: photos first */
+.pfs{margin:0;font:600 13px "Work Sans",system-ui,sans-serif;color:#5a6f95}
+.pf h2{margin:6px 0 6px;font:400 24px/1.05 "Bowlby One",Impact,sans-serif;color:#2f6fe0}
+.pfnav{justify-content:flex-end;margin-top:16px}
+#pfBack{margin-right:auto}
+@media (max-aspect-ratio:1/1){body.editing #toast{bottom:auto;top:max(14px,env(safe-area-inset-top))}}
+.th{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+.th button{display:grid;gap:6px;text-align:start;padding:10px 12px;border-radius:14px;border:1.5px solid #cbd8ee;background:#f7f9fd;cursor:pointer;font:600 14px/1.25 "Work Sans",system-ui,sans-serif;color:#13294f}
+.th button[aria-pressed=true]{border-color:#2f6fe0;box-shadow:inset 0 0 0 2px #2f6fe0;background:#fff}
+.th button:focus-visible{outline:2px solid #13294f;outline-offset:2px}
+.th small{font-weight:400;font-size:13px;color:#5a6f95}
+.dots{display:flex;gap:3px}.dots i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+</style>
+<div id="tapUI" class="tapui" hidden>
+  <button class="x tapx" id="tapX" type="button" aria-label="Done decorating">&times;</button>
+  <div class="tapbar">
+    <p class="taph">Tap a bauble to decorate it. Tap your message to write it.</p>
+    <div class="tapbtns"><label class="btn2" for="tapFiles">Add photos</label><input id="tapFiles" class="vh" type="file" accept="image/*" multiple><button class="btnP" id="tapSend" type="button">Preview and send</button></div>
+  </div>
+</div>
+<div id="card" class="card" hidden role="dialog" aria-label="Decorate this bauble">
+  <div class="cardh"><strong>This bauble</strong><button class="x" id="cardX" type="button" aria-label="Close">&times;</button></div>
+  <div class="tabs" id="cardTabs" role="tablist" aria-label="Finishes"></div>
+  <div class="row" id="cardSw" role="group" aria-label="Finish"></div>
+  <div class="row"><label class="btn2" for="cardFile" id="cardAdd">Add photo</label><input id="cardFile" class="vh" type="file" accept="image/*"><button class="btn2" id="cardRm" type="button" hidden>Remove photo</button></div>
+  <label class="f"><span>Memory note</span><input id="cardNote" maxlength="60" placeholder="Our trip to Lisbon" autocomplete="off"></label>
+</div>
+<div id="wish" class="card wishc" hidden role="dialog" aria-label="Your wish">
+  <div class="cardh"><strong>Your wish</strong><button class="x" id="wishX" type="button" aria-label="Close">&times;</button></div>
+  <label class="f"><span>To</span><input id="wTo" maxlength="30" placeholder="Mum" autocomplete="off"></label>
+  <label class="f"><span>Your wish</span><textarea id="wMsg" maxlength="160" rows="3" placeholder="Wishing you a cosy Christmas and a year full of new memories."></textarea></label>
+  <label class="f"><span>From</span><input id="wFrom" maxlength="30" placeholder="Sam" autocomplete="off"></label>
+  <button class="btnP" id="wishOk" type="button">Done</button>
+</div>
+<aside id="pf" class="ed pf" aria-label="Make it yours" hidden>
+  <div class="edh"><p class="pfs" id="pfStep">Step 1 of 3</p><button class="x" id="pfX" type="button" aria-label="Close">&times;</button></div>
+  <section><h2>Start with your photos</h2><p class="hint">Pick a few photos from your gallery. Each one goes inside a bauble.</p>
+    <div class="row"><label class="btnP" for="pfFiles">Choose photos</label><input id="pfFiles" class="vh" type="file" accept="image/*" multiple></div>
+    <p class="fine" id="pfCount"></p></section>
+  <section hidden><h2>Pick a style</h2><p class="hint">It styles every bauble at once. Then tap any bauble on the tree to change just that one.</p><div class="th" id="pfThemes"></div></section>
+  <section hidden><h2>Write your wish</h2>
+    <label class="f"><span>To</span><input id="pTo" maxlength="30" placeholder="Mum" autocomplete="off"></label>
+    <label class="f"><span>Your wish</span><textarea id="pMsg" maxlength="160" rows="3" placeholder="Wishing you a cosy Christmas and a year full of new memories."></textarea></label>
+    <label class="f"><span>From</span><input id="pFrom" maxlength="30" placeholder="Sam" autocomplete="off"></label></section>
+  <div class="row pfnav"><button class="btn2" id="pfBack" type="button">Back</button><button class="btnP" id="pfNext" type="button">Next</button></div>
+</aside>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="loader" role="status">Stringing the lights…</div>
 
@@ -547,9 +632,41 @@ window.addEventListener('pointerdown',e=>{if(e.target!==canvas)return;downX=e.cl
   const og=pickOrn()||(e.pointerType!=='mouse'?nearestOrn(e.clientX,e.clientY,48):null);if(og){startGrab(og);return}
   if(e.pointerType!=='mouse'&&pick())controls.enabled=false},true);
 window.addEventListener('pointermove',e=>{if(grab)setNdc(e)});
-window.addEventListener('pointerup',e=>{const moved=Math.hypot(e.clientX-downX,e.clientY-downY);if(grab)endGrab();controls.enabled=true;if(e.pointerType!=='mouse')pointerIn=false;
-  if(e.target===canvas&&moved<7)tap(e)});
+window.addEventListener('pointerup',e=>{const moved=Math.hypot(e.clientX-downX,e.clientY-downY);if(grab)endGrab();if(!pinchUsed)controls.enabled=true;if(e.pointerType!=='mouse')pointerIn=false;
+  if(e.target===canvas&&moved<7&&!pinchUsed)tap(e)});
 window.addEventListener('pointercancel',()=>{if(grab)endGrab();controls.enabled=true;pointerIn=false});
+
+/* two fingers anywhere, on the tree or off it: pinch zooms smoothly toward your fingers and dragging moves the view, like Photos */
+const touchPts=new Map(),HOME_T=new T.Vector3(0,3.62,0),zv=new T.Vector3(),zv2=new T.Vector3(),zv3=new T.Vector3(),zFocus=new T.Vector3(),zPlane=new T.Plane();
+let pinch=null,pinchUsed=false,zWant=null;
+controls.minDistance=2.4;controls.touches.TWO=-1;
+const midOf=()=>{const p=[...touchPts.values()];return{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}};
+function clampTarget(){const tg=controls.target;zv3.copy(tg);const r=Math.hypot(tg.x,tg.z),R=1.6;if(r>R){tg.x*=R/r;tg.z*=R/r}tg.y=T.MathUtils.clamp(tg.y,1.0,5.8);camera.position.add(zv3.subVectors(tg,zv3))}
+function focusAt(x,y){const r=canvas.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const h=ray.intersectObject(proxy,false)[0];if(h){zFocus.copy(h.point);return}
+  camera.getWorldDirection(zv);zPlane.setFromNormalAndCoplanarPoint(zv,controls.target);if(!ray.ray.intersectPlane(zPlane,zFocus))zFocus.copy(controls.target)}
+function startPinch(){
+  if(grab)endGrab();handOn=false;pointerIn=false;controls.enabled=false;controls.autoRotate=false;lastT=t;
+  const m=midOf();pinch={d0:Math.max(24,m.d),dist0:camera.position.distanceTo(controls.target),mx:m.x,my:m.y};pinchUsed=true;zWant=pinch.dist0;focusAt(m.x,m.y)}
+function movePinch(){
+  const m=midOf();zWant=T.MathUtils.clamp(pinch.dist0*pinch.d0/Math.max(24,m.d),controls.minDistance,controls.maxDistance);
+  const dist=camera.position.distanceTo(controls.target),k=2*dist*Math.tan(T.MathUtils.degToRad(camera.fov)/2)/(canvas.clientHeight||1);
+  zv.setFromMatrixColumn(camera.matrixWorld,0).multiplyScalar(-(m.x-pinch.mx)*k);zv2.setFromMatrixColumn(camera.matrixWorld,1).multiplyScalar((m.y-pinch.my)*k);zv.add(zv2);
+  controls.target.add(zv);camera.position.add(zv);clampTarget();pinch.mx=m.x;pinch.my=m.y;lastT=t}
+function stepZoom(dt){
+  if(zWant==null)return;
+  zv.subVectors(camera.position,controls.target);const cur=zv.length()||1,nd=cur+(zWant-cur)*Math.min(1,dt*12),k=1-nd/cur;
+  if(k>0)controls.target.addScaledVector(zv2.subVectors(zFocus,controls.target),k);
+  else controls.target.lerp(HOME_T,Math.min(1,-k*1.6));
+  if(!pinch&&nd>8)controls.target.lerp(HOME_T,Math.min(1,dt*3));
+  clampTarget();zv.setLength(nd);camera.position.copy(controls.target).add(zv);
+  if(!pinch&&Math.abs(zWant-nd)<0.004)zWant=null}
+window.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.target!==canvas)return;touchPts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touchPts.size===2&&!pinch)startPinch()},true);
+window.addEventListener('pointermove',e=>{const p=touchPts.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(pinch&&touchPts.size>=2)movePinch()},true);
+const touchEnd=e=>{if(!touchPts.delete(e.pointerId))return;if(touchPts.size<2)pinch=null;if(!touchPts.size){pinchUsed=false;controls.enabled=true}};
+window.addEventListener('pointerup',touchEnd,true);window.addEventListener('pointercancel',touchEnd,true);
+try{if(matchMedia('(pointer: coarse)').matches&&!location.pathname.startsWith('/t/')&&!localStorage.getItem('tree-pinch-hint')){localStorage.setItem('tree-pinch-hint','1');
+  setTimeout(()=>{if(toast.classList.contains('on'))return;say('Pinch with two fingers to zoom');setTimeout(()=>toast.classList.remove('on'),2600)},2600)}}catch(e){}
 
 function tap(e){setNdc(e);if(mode==='edit'){const o=pickOrn()||nearestOrn(e.clientX,e.clientY,80);if(o)select(o);return}const og=pickOrn()||(e.pointerType!=='mouse'?nearestOrn(e.clientX,e.clientY,48):null);if(og&&mode!=='edit'&&hasMem(og))openNote(og);if(og){og.V.x+=rnd(-1,1)*FE.tapKick;og.V.z+=rnd(-1,1)*FE.tapKick;bell(og.f,0.8);buzz();emit(og.P,12,0.4);return}
   const h=pick();if(!h)return;const ob=h.object;
@@ -661,7 +778,7 @@ function endGrab(){
   o.attached=false;grab=null;controls.enabled=true;toast.classList.remove('on');lastT=t;
 }
 
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?64:40;const edt=document.body.classList.contains('editing')&&!document.body.classList.contains('rec');camera.setViewOffset(w,h,edt&&w>h?0.17*w:0,w>h?0:(edt?0.2*h:-0.08*h),w,h);camera.updateProjectionMatrix();U.uPx.value=h*DPR*0.5}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?64:40;const bc=document.body.classList,edt=bc.contains('editing')&&!bc.contains('rec')&&(!bc.contains('flow-tap')||bc.contains('sheet'));camera.setViewOffset(w,h,edt&&w>h?0.17*w:0,w>h?0:(edt?0.2*h:-0.08*h),w,h);camera.updateProjectionMatrix();U.uPx.value=h*DPR*0.5}
 addEventListener('resize',resize);resize();
 
 /* ---- frame loop ---- */
@@ -671,12 +788,12 @@ for(let i=0;i<60;i++)stepBaubles(1/60);
 function frame(){
   requestAnimationFrame(frame);
   const dt=Math.max(1e-3,Math.min(clock.getDelta(),0.05));t+=dt;U.uTime.value=t;
-  controls.update();tree.updateMatrixWorld();
+  stepZoom(dt);controls.update();tree.updateMatrixWorld();
 
   let hov=false;hitObj=null;
   for(const v of brExt)v.set(0,0,0);
   if(grab){hov=true;handOn=false;updateGrab(dt);canvas.style.cursor='grabbing'}
-  else if(pointerIn){const h=pick();if(h){hov=true;hitObj=h.object}
+  else if(pointerIn&&!pinch&&!pinchUsed){const h=pick();if(h){hov=true;hitObj=h.object}
     const ov=pickOrn();hoverO=ov;canvas.style.cursor=ov?'grab':'';if(ov){hov=true;hitObj=ov.mesh}
     if(h&&(h.object===proxy||h.object.userData.o)){
       Hn.copy(h.point).addScaledVector(ray.ray.direction,h.object===proxy?FE.reach:0);
@@ -863,7 +980,7 @@ function refreshForm(){
   icRow.querySelectorAll('.icb').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===sel.k));
   fNote.value=sel.note;rmPhoto.hidden=!sel.photo;
 }
-function select(o){sel=o;refreshForm();if(o){bell(o.f,0.4);emit(o.P,6,0.25)}}
+function select(o){sel=o;refreshForm();if(o){bell(o.f,0.4);emit(o.P,6,0.25);if(FLOW!=='panel')openCard(o)}}
 sw.addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b||!sel)return;sel.c=+b.dataset.i;applyOrn(sel);refreshForm();saveDraft()});
 icRow.addEventListener('click',e=>{const b=e.target.closest('.icb');if(!b||!sel)return;sel.k=+b.dataset.k;applyOrn(sel);refreshForm();saveDraft()});
 fNote.addEventListener('input',()=>{if(sel){sel.note=fNote.value.slice(0,60);saveDraft()}});
@@ -902,7 +1019,7 @@ function setMode(m){
   mode=m;editCalm=m==='edit';if(m==='edit')controls.autoRotate=false;document.body.classList.toggle('editing',m==='edit');document.body.classList.toggle('viewing',m==='view');
   ed.hidden=m!=='edit';pvbar.hidden=!(m==='view'&&preview);ctaB.hidden=m==='edit'||(m==='view'&&preview);
   ctaB.textContent=m==='view'?'Make your own':'Make it yours';
-  showMessage(m==='view');if(m!=='edit'){sel=null;refreshForm()}resize();
+  showMessage(m==='view');if(m!=='edit'){sel=null;refreshForm()}flowAfterMode(m);resize();
 }
 function enterView(isPreview,withPhotos){preview=isPreview;hidePhotos=!withPhotos;orn.forEach(applyOrn);setMode('view');
   if(orn.some(hasMem)&&matchMedia('(max-aspect-ratio: 1/1)').matches){say('Tap the baubles with pictures to open the memories');setTimeout(()=>toast.classList.remove('on'),3200)}}
@@ -1020,29 +1137,96 @@ else{
   if(!askMotion){gotMotion=false;setMotion(true);setTimeout(()=>{if(tiltOn&&!gotMotion)setMotion(false)},2000)}
 }
 
+/* ======== test flows for "Make it yours": ?flow=tap and ?flow=photos (default: the side panel) ======== */
+const FLOW=(()=>{const f=new URLSearchParams(location.search).get('flow');return f==='tap'||f==='photos'?f:'panel'})();
+document.body.classList.add('flow-'+FLOW);
+const tapUI=$('#tapUI'),cardEl=$('#card'),cardTabs=$('#cardTabs'),cardSw=$('#cardSw'),cardNote=$('#cardNote'),cardFile=$('#cardFile'),cardRm=$('#cardRm'),cardAdd=$('#cardAdd');
+const wishEl=$('#wish'),wTo=$('#wTo'),wMsg=$('#wMsg'),wFrom=$('#wFrom'),pfEl=$('#pf'),pfStep=$('#pfStep'),pfBack=$('#pfBack'),pfNext=$('#pfNext'),pfCount=$('#pfCount');
+const pTo=$('#pTo'),pMsg=$('#pMsg'),pFrom=$('#pFrom'),pfSecs=[...pfEl.querySelectorAll('section')];
+const phoneCard=()=>matchMedia('(max-aspect-ratio: 1/1), (max-width: 700px)').matches;
+const swBg=i=>{const [,hex,,,st,c2]=COLS[i];return st==='stripe'?`repeating-linear-gradient(90deg,${c2} 0 6px,${hex} 6px 12px)`:st==='gilt'?`radial-gradient(circle at 35% 30%,${c2},${hex} 70%)`:st==='glass'?`radial-gradient(circle at 35% 30%,#fff 0 10%,${hex} 55%)`:hex};
+const setWish=(k,v)=>{D[k]=v;({to:fTo,from:fFrom,msg:fMsg})[k].value=v;saveDraft();if(FLOW==='tap'&&mode==='edit')renderTapMsg()};
+async function addPhotos(files){
+  const free=orn.filter(o=>!o.photo).sort((a,b)=>(facing(b)-facing(a))||(b.P.y-a.P.y));let n=0,bad=0;
+  for(const f of files){if(n>=free.length)break;const c=await squarePhoto(f);if(!c){bad++;continue}const o=free[n++];o.photo=c;applyOrn(o);emit(o.P,10,0.3);bell(o.f,0.5)}
+  saveDraft();const left=files.length-n-bad;
+  say(n?`${n} photo${n>1?'s':''} added to the tree`+(left>0?`. ${left} didn't fit, every bauble has one`:''):bad?"Those photos couldn't be opened. Try JPEG or PNG.":'Every bauble already has a photo');
+  setTimeout(()=>toast.classList.remove('on'),3000);return n}
+function flowAfterMode(m){
+  if(FLOW==='panel')return;
+  ed.hidden=true;const on=m==='edit';
+  tapUI.hidden=!(on&&FLOW==='tap');pfEl.hidden=!(on&&FLOW==='photos');
+  if(on&&FLOW==='tap')renderTapMsg();
+  if(on&&FLOW==='photos')pfShow();
+  if(!on){cardEl.hidden=true;wishEl.hidden=true;document.body.classList.remove('cardopen','sheet')}
+}
+/* one bauble's card: finishes, photo, note */
+let cardGroup='classic';
+function renderCard(){
+  if(!sel)return;
+  cardTabs.innerHTML=GROUPS.map(([n,k])=>`<button type="button" role="tab" data-g="${k}" aria-selected="${k===cardGroup}">${n}</button>`).join('');
+  cardSw.innerHTML=COLS.map((L,i)=>(L[4]||'classic')===cardGroup?`<button type="button" class="sw" data-i="${i}" aria-label="${L[0]}" title="${L[0]}" aria-pressed="${i===sel.c}" style="background:${swBg(i)}"></button>`:'').join('');
+  cardNote.value=sel.note;cardRm.hidden=!sel.photo;cardAdd.textContent=sel.photo?'Change photo':'Add photo'}
+function openCard(o){cardGroup=COLS[o.c][4]||'classic';renderCard();wishEl.hidden=true;cardEl.hidden=false;
+  document.body.classList.add('cardopen');if(phoneCard()){document.body.classList.add('sheet');resize()}}
+function closeCard(){cardEl.hidden=true;document.body.classList.remove('cardopen','sheet');sel=null;refreshForm();resize()}
+cardTabs.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;cardGroup=b.dataset.g;renderCard()});
+cardSw.addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b||!sel)return;sel.c=+b.dataset.i;applyOrn(sel);renderCard();saveDraft();bell(sel.f,0.4)});
+cardNote.addEventListener('input',()=>{if(sel){sel.note=cardNote.value.slice(0,60);saveDraft()}});
+cardFile.addEventListener('change',async()=>{const f=cardFile.files&&cardFile.files[0],o=sel;cardFile.value='';if(!f||!o)return;const c=await squarePhoto(f);
+  if(!c){say("That photo couldn't be opened. Try a JPEG or PNG.");setTimeout(()=>toast.classList.remove('on'),2600);return}
+  o.photo=c;applyOrn(o);saveDraft();bell(o.f,0.6);if(sel===o)renderCard()});
+cardRm.addEventListener('click',()=>{if(sel){sel.photo=null;applyOrn(sel);saveDraft();renderCard()}});
+$('#cardX').addEventListener('click',closeCard);
+{const cv=new T.Vector3();const place=()=>{requestAnimationFrame(place);if(cardEl.hidden||!sel||phoneCard())return;
+  cv.copy(sel.P).project(camera);const r=canvas.getBoundingClientRect(),x=(cv.x+1)/2*r.width+r.left,y=(1-cv.y)/2*r.height+r.top,w=cardEl.offsetWidth,h=cardEl.offsetHeight;
+  const left=Math.max(12,Math.min(innerWidth-w-12,x<innerWidth/2?x+48:x-48-w)),top=Math.max(12,Math.min(innerHeight-h-12,y-h/2));
+  cardEl.style.left=left+'px';cardEl.style.top=top+'px'};place()}
+/* the wish, written on the page itself */
+function renderTapMsg(){
+  pL.textContent='';const b=document.createElement('strong');b.textContent=D.to?'Dear '+D.to+',':'Dear …,';pL.append(b,document.createElement('br'),D.msg||'Tap here to write your wish');
+  pR.textContent='';pR.append('With love,',document.createElement('br'));const e=document.createElement('em');e.textContent=D.from||'your name';pR.append(e)}
+function openWish(){if(!cardEl.hidden)closeCard();wTo.value=D.to;wMsg.value=D.msg;wFrom.value=D.from;wishEl.hidden=false;document.body.classList.add('cardopen');if(!phoneCard())wMsg.focus()}
+const closeWish=()=>{wishEl.hidden=true;document.body.classList.remove('cardopen')};
+[pL,pR].forEach(el=>el.addEventListener('click',()=>{if(FLOW==='tap'&&mode==='edit')openWish()}));
+wTo.addEventListener('input',()=>setWish('to',wTo.value));wMsg.addEventListener('input',()=>setWish('msg',wMsg.value));wFrom.addEventListener('input',()=>setWish('from',wFrom.value));
+$('#wishX').addEventListener('click',closeWish);$('#wishOk').addEventListener('click',closeWish);
+$('#tapX').addEventListener('click',()=>setMode('normal'));
+$('#tapSend').addEventListener('click',()=>startPreview());
+{const tf=$('#tapFiles');tf.addEventListener('change',()=>{const files=[...(tf.files||[])];tf.value='';if(files.length)addPhotos(files)})}
+/* photos first: photos, then a style, then the wish */
+const THEMES=[['Mix it up','A bit of everything',[0,19,10,16,24,6,20,1,13,23,7,17]],['Classic','Red and gold',[0,1,0,1,2]],['Glass','Ruby, amber, sea glass',[6,7,8,9]],
+  ['Candy stripe','Painted stripes',[10,11,12,13,14,15]],['Glitter','Gold, red, champagne',[16,17,18]],['Lacquered','Your six-colour palette',[19,20,21,22,23,24]]];
+let pfN=0,pfTheme=-1;
+function pfShow(){
+  pfSecs.forEach((sc,i)=>sc.hidden=i!==pfN);pfStep.textContent=`Step ${pfN+1} of 3`;pfBack.hidden=pfN===0;
+  const nPh=orn.filter(o=>o.photo).length;
+  pfNext.textContent=pfN===2?'Preview and send':pfN===0&&!nPh?'Skip for now':'Next';
+  if(pfN===0)pfCount.textContent=nPh?`${nPh} photo${nPh>1?'s':''} on your tree. Choose more, or go on.`:'No photos yet. You can also skip this step.';
+  if(pfN===1)$('#pfThemes').innerHTML=THEMES.map(([n,d,l],i)=>`<button type="button" data-t="${i}" aria-pressed="${i===pfTheme}"><span class="dots">${l.slice(0,4).map(c=>`<i style="background:${swBg(c)}"></i>`).join('')}</span>${n}<small>${d}</small></button>`).join('');
+  if(pfN===2){pTo.value=D.to;pMsg.value=D.msg;pFrom.value=D.from}
+}
+$('#pfThemes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;pfTheme=+b.dataset.t;const l=THEMES[pfTheme][2];
+  orn.forEach((o,i)=>{o.c=l[i%l.length];applyOrn(o);if(i%3===0)emit(o.P,4,0.2)});bell(784,0.4);saveDraft();pfShow()});
+pfBack.addEventListener('click',()=>{if(pfN>0){pfN--;pfShow()}});
+pfNext.addEventListener('click',()=>{if(pfN<2){pfN++;pfShow()}else startPreview()});
+$('#pfX').addEventListener('click',()=>setMode('normal'));
+{const pf=$('#pfFiles');pf.addEventListener('change',async()=>{const files=[...(pf.files||[])];pf.value='';if(files.length){await addPhotos(files);pfShow()}})}
+pTo.addEventListener('input',()=>setWish('to',pTo.value));pMsg.addEventListener('input',()=>setWish('msg',pMsg.value));pFrom.addEventListener('input',()=>setWish('from',pFrom.value));
+
 /* share: the tree and its photos are locked (encrypted) on this device, saved on the site for 30 days,
-   and opened with a private link whose key never reaches the server */
-const bShare=$('#bShare'),SHARE_DAYS=30;
+   and opened with a private link whose key never reaches the server. People see a preview first, then send. */
+const bShare=$('#bShare'),pvSend=$('#pvSend'),pvLink=$('#pvLink'),SHARE_DAYS=30;
 const b64u=u8=>{let s='';for(const b of u8)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const fromB64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const canShare=()=>{let framed=true;try{framed=window.top!==window}catch(e){}return !framed&&/^https?:$/.test(location.protocol)};
 const fp=()=>JSON.stringify(design())+orn.map(o=>o.photo?(o.photo.__id||(o.photo.__id=Math.random().toString(36).slice(2))):'').join(',');
-let sharing=false,lastUrl='',lastFp='';
+let lastUrl='',lastFp='',linkJob=null,linkJobFp='';
 const shareTitle=()=>D.to?'A Christmas tree for '+D.to:'A Christmas tree for you';
-async function sendLink(url){
-  if(navigator.share){try{await navigator.share({title:shareTitle(),text:shareTitle()+'. Open it and tap the baubles.',url});return true}
-    catch(e){if(e&&e.name==='AbortError')return true}}
-  linkOut.hidden=false;linkOut.value=url;
-  try{await navigator.clipboard.writeText(url);say('Link copied. Paste it into a message.')}
-  catch(e){linkOut.focus();linkOut.select();say('Copy the link from the box below.')}
-  setTimeout(()=>toast.classList.remove('on'),3200);return false;
-}
-bShare.addEventListener('click',async()=>{
-  if(sharing)return;
-  if(!canShare()){say('Sharing works on your website. Open the tree there to share it.');setTimeout(()=>toast.classList.remove('on'),3600);return}
-  if(lastUrl&&lastFp===fp()){sendLink(lastUrl);return}
-  sharing=true;bShare.disabled=true;bShare.textContent='Wrapping your tree…';
-  try{
+const toastFor=(m,ms)=>{say(m);setTimeout(()=>toast.classList.remove('on'),ms||3200)};
+async function makeLink(){
+  const f=fp();if(lastUrl&&lastFp===f)return lastUrl;if(linkJob&&linkJobFp===f)return linkJob;
+  linkJobFp=f;linkJob=(async()=>{
     const photos={};orn.forEach((o,i)=>{if(o.photo)photos[i]=o.photo.toDataURL('image/jpeg',0.82)});
     const plain=new TextEncoder().encode(JSON.stringify({v:2,d:design(),p:photos}));
     const key=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -1052,14 +1236,28 @@ bShare.addEventListener('click',async()=>{
     const r=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.id)throw new Error(j.error||"Your tree couldn't be saved. Please try again.");
-    lastUrl=`${location.origin}/t/${j.id}#k-${b64u(key)}`;lastFp=fp();
-    linkOut.hidden=false;linkOut.value=lastUrl;bShare.textContent='Send your link';
-    const sent=await sendLink(lastUrl);
-    if(!sent){say('Your link is ready. Tap Send your link.');setTimeout(()=>toast.classList.remove('on'),3200)}
-  }catch(e){say(e.message||"Couldn't share right now. Please try again.");setTimeout(()=>toast.classList.remove('on'),3800);bShare.textContent='Share your tree'}
-  finally{sharing=false;bShare.disabled=false;if(!lastUrl||lastFp!==fp())bShare.textContent='Share your tree'}
-});
-setInterval(()=>{if(lastUrl&&lastFp!==fp()&&!sharing){bShare.textContent='Share your tree'}},1500);
+    lastUrl=`${location.origin}/t/${j.id}#k-${b64u(key)}`;lastFp=f;return lastUrl})();
+  try{return await linkJob}finally{if(linkJobFp===f)linkJob=null}
+}
+async function sendLink(url){
+  if(navigator.share){try{await navigator.share({title:shareTitle(),text:shareTitle()+'. Open it and tap the baubles.',url});return 'sent'}
+    catch(e){if(e&&e.name==='AbortError')return 'cancel'}}
+  const box=mode==='view'?pvLink:linkOut;box.hidden=false;box.value=url;
+  try{await navigator.clipboard.writeText(url);toastFor('Link copied. Paste it into a message.')}
+  catch(e){box.focus();box.select();toastFor('Copy the link from the box.')}
+  return 'copied'}
+const sendReady=(txt,dis)=>{pvSend.textContent=txt;pvSend.disabled=!!dis};
+function startPreview(){
+  if(FLOW!=='panel'){cardEl.hidden=true;wishEl.hidden=true;document.body.classList.remove('cardopen','sheet')}
+  enterView(true,true);pvLink.hidden=true;
+  if(!canShare()||(lastUrl&&lastFp===fp())){sendReady('Send');return}
+  sendReady('Getting your link…',true);
+  makeLink().then(()=>sendReady('Send')).catch(e=>{sendReady('Try again');toastFor(e.message||"Couldn't make your link. Please try again.",3800)})}
+bShare.addEventListener('click',startPreview);
+pvSend.addEventListener('click',()=>{
+  if(!canShare()){toastFor('Sharing works on your website. Open the tree there to send it.',3600);return}
+  if(lastUrl&&lastFp===fp()){sendLink(lastUrl).then(r=>{if(r==='sent')toastFor('Sent! Your tree is on its way.',2800)});return}
+  startPreview()});
 
 /* open a tree someone shared with you */
 async function openShared(id,k){
