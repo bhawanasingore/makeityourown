@@ -322,7 +322,8 @@ body.cardopen .tray{display:none}
 .wp button[aria-pressed=true]{border-color:#2f6fe0;box-shadow:0 0 0 3px #2f6fe0}
 .wp button:focus-visible,.sw:focus-visible{outline:2px solid #13294f;outline-offset:2px}
 .tgl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;margin:4px 0 10px;padding:12px 14px;border:1.5px solid #cbd8ee;border-radius:14px;cursor:pointer;background:#f7f9fd}
-.tgl input{width:24px;height:24px;grid-row:span 2;accent-color:#2f6fe0;margin:0}.tgl span{font-weight:600}.tgl small{color:#5a6f95;font-size:13px}
+.tgl input{width:24px;height:24px;grid-row:span 2;accent-color:#2f6fe0;margin:0}
+#dcLights.off button{opacity:.5}.tgl span{font-weight:600}.tgl small{color:#5a6f95;font-size:13px}
 </style>
 <aside id="dc" class="ed pf dc" aria-label="Decorate your own tree" hidden>
   <div class="edh"><p class="pfs" id="dcStep">Step 1 of 5</p><span class="edhr"><button class="lnk" type="button" data-reset>Start over</button><button class="x" id="dcX" type="button" aria-label="Close">&times;</button></span></div>
@@ -334,7 +335,7 @@ body.cardopen .tray{display:none}
   <section hidden><h2>Pick the setting</h2>
     <p class="lab">Background</p><div class="wp" id="dcWalls" role="group" aria-label="Background"></div>
     <label class="tgl" hidden><input type="checkbox" id="dcRoom"><span>Cozy room</span><small>The wallpaper goes on the walls, with a wooden floor, a rug and a snowy window</small></label>
-    <p class="lab">Lights</p><div class="th" id="dcLights"></div></section>
+    <p class="lab">Lights</p><label class="tgl"><input type="checkbox" id="dcLightsOn"><span>Lights on</span><small>Switch the string of lights on the tree on or off</small></label><div class="th" id="dcLights"></div></section>
   <section hidden><h2>Write your wish</h2>
     <label class="f"><span>To</span><input id="dTo" maxlength="30" placeholder="Mum" autocomplete="off"></label>
     <label class="f"><span>Your wish</span><textarea id="dMsg" maxlength="160" rows="3" placeholder="Wishing you a cosy Christmas and a year full of new memories."></textarea></label>
@@ -1552,10 +1553,12 @@ function renderSetting(){
   $('#dcWalls').innerHTML=`<button type="button" data-w="-1" aria-label="Royal blue" title="Royal blue" aria-pressed="${WALL===-1}" style="background:#296ed4"></button>`+
     PATS.map((P,i)=>`<button type="button" data-w="${i}" aria-label="${P[0]}" title="${P[0]}" aria-pressed="${WALL===i}" style="background:url(${patURL(i)}) 0 0/70px"></button>`).join('');
   $('#dcRoom').checked=ROOM;
-  $('#dcLights').innerHTML=LIGHTS.map(([i,n,d])=>`<button type="button" data-l="${i}" aria-pressed="${lightStyle===i}">${n}<small>${d}</small></button>`).join('')}
+  $('#dcLightsOn').checked=!lightsHidden;$('#dcLights').classList.toggle('off',lightsHidden);
+  $('#dcLights').innerHTML=LIGHTS.map(([i,n,d])=>`<button type="button" data-l="${i}" aria-pressed="${!lightsHidden&&lightStyle===i}">${n}<small>${d}</small></button>`).join('')}
 $('#dcWalls').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;setScene(+b.dataset.w,ROOM);saveDraft();renderSetting()});
 $('#dcRoom').addEventListener('change',()=>{setScene(WALL,$('#dcRoom').checked);saveDraft();resize()});
-$('#dcLights').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;setLightStyle(+b.dataset.l);saveDraft();renderSetting()});
+$('#dcLights').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;if(lightsHidden)setLights(false);setLightStyle(+b.dataset.l);saveDraft();renderSetting()});
+$('#dcLightsOn').addEventListener('change',()=>{setLights(!$('#dcLightsOn').checked,true);renderSetting()});
 dTo.addEventListener('input',()=>setWish('to',dTo.value));dMsg.addEventListener('input',()=>setWish('msg',dMsg.value));dFrom.addEventListener('input',()=>setWish('from',dFrom.value));
 function dcNav(){dcBack.hidden=dcStep===0;dcNext.textContent=dcStep===4?'Preview and send':dcStep===0&&!dcPhotos.length?'Skip for now':'Next'}
 function dcShow(){
