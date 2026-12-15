@@ -605,41 +605,47 @@ const nearBr=(p,n)=>BR.map((b,i)=>({i,d:b.tip.distanceTo(p)})).sort((x,z)=>x.d-z
   const b0=new Float32Array(cnt),b1=new Float32Array(cnt),w=new Float32Array(cnt),bs=new Float32Array(cnt).fill(0.95);
   for(let v=0;v<cnt;v++){v3.fromBufferAttribute(pa,v);const nb=nearBr(v3,2);b0[v]=nb[0].i;b1[v]=nb[1].i;w[v]=nb[0].d/(nb[0].d+nb[1].d+1e-6)}
   g.setAttribute('aB0',new T.BufferAttribute(b0,1));g.setAttribute('aB1',new T.BufferAttribute(b1,1));g.setAttribute('aW',new T.BufferAttribute(w,1));g.setAttribute('aBs',new T.BufferAttribute(bs,1));
-  cordMesh=new T.Mesh(g,patch(new T.MeshStandardMaterial({color:'#0b0b10',roughness:0.55,metalness:0.1}),'ribbon'));tree.add(cordMesh)}
-const lP=[],lR=[],lC=[],lC2=[],lB=[],lS=[],warm=['#fff1c4','#ffd977','#ffe9a8'],multi=['#f4877a','#2fe0a6','#f7ec3a','#b8a6e3','#1238f0'];
+  cordMesh=new T.Mesh(g,patch(new T.MeshStandardMaterial({color:'#1d3a2b',roughness:0.55,metalness:0.1}),'ribbon'));tree.add(cordMesh)}
+const lP=[],lR=[],lC=[],lC2=[],lB=[],lS=[],warm=['#fff1c4','#ffd977','#ffe9a8'],multi=['#e0202f','#fff0cc','#2fa463'];
 const sRGB=h=>col.set(h).convertLinearToSRGB();
 for(let i=0,N=78;i<N;i++){const p=cordCurve.getPointAt((i+0.5)/N),out=new T.Vector3(p.x,0,p.z).normalize();p.addScaledVector(out,0.035);p.y+=0.025;
   lP.push(p.x,p.y,p.z);lR.push(Math.random());const nb=nearBr(p,1)[0];lB.push(nb.i);lS.push(0.95);
-  sRGB(warm[i%3]);lC.push(col.r,col.g,col.b);sRGB(multi[i%5]);lC2.push(col.r,col.g,col.b)}
+  sRGB(warm[i%3]);lC.push(col.r,col.g,col.b);sRGB(multi[i%3]);lC2.push(col.r,col.g,col.b)}
 const geo=a=>{const g=new T.BufferGeometry();for(const k in a)g.setAttribute(k,new T.Float32BufferAttribute(a[k][0],a[k][1]));return g};
 /* lights in three styles: fairy lights, big old-fashioned bulbs, or candles. uReveal switches them on one by one, bottom to top */
-const lO=lR.map((_,i)=>i/(lR.length-1));
+const lO=lR.map((_,i)=>i/(lR.length-1)),lU=lR.map((r,i)=>(i%2===0)!==(r>0.78)?1:-1);
 const BULB_VS=`${BEND}
-  uniform float uPx,uMode,uHandOn,uReveal,uStyle;uniform vec3 uHand;attribute float aO;attribute float aR;attribute float aBi;attribute float aBs;attribute vec3 aC;attribute vec3 aC2;varying vec3 vC;varying float vR;varying float vS;
+  uniform float uPx,uMode,uHandOn,uReveal,uStyle;uniform vec3 uHand;attribute float aO;attribute float aUp;attribute float aR;attribute float aBi;attribute float aBs;attribute vec3 aC;attribute vec3 aC2;varying vec3 vC;varying float vR;varying float vS;varying float vUp;
   void main(){vec4 w=modelMatrix*vec4(position,1.0);float f=(1.0-smoothstep(0.0,1.2,length(w.xyz-uHand)))*uHandOn;w.xyz+=brOff(aBi,aBs,aR)+breeze(w.xyz);if(uStyle>1.5)w.y+=0.1;
   vec4 mv=viewMatrix*w;gl_Position=projectionMatrix*mv;
   float on=clamp(uMode,0.0,1.0),m1=clamp(uMode-1.0,0.0,1.0),m2=clamp(uMode-2.0,0.0,1.0);
   float tw=0.93+0.07*sin(uTime*(1.5+aR*3.0)+aR*40.0),ch=0.55+0.45*step(0.5,fract(uTime*1.6-position.y*0.6-aR*0.3));
   float rv=smoothstep(aO-0.05,aO,uReveal);
-  vC=mix(aC,aC2,m1)*mix(tw,ch,m2)*mix(0.42,1.0,on)*(1.0+f*0.15)*mix(0.1,1.0,rv);vR=aR;vS=uStyle;
+  vC=mix(aC,aC2,m1)*mix(tw,ch,m2)*mix(0.42,1.0,on)*(1.0+f*0.15)*mix(0.1,1.0,rv);vR=aR;vS=uStyle;vUp=aUp;
   if(uStyle>1.5){float fl=0.8+0.2*sin(uTime*(8.0+aR*6.0)+aR*60.0)*sin(uTime*(4.7+aR*3.0)+aR*20.0);vC=vec3(1.0,0.72,0.32)*fl*mix(0.25,1.25,on)*mix(0.1,1.0,rv);}
-  gl_PointSize=(0.155+f*0.03)*(uStyle>1.5?1.2:uStyle>0.5?1.6:1.0)*projectionMatrix[1][1]*uPx/-mv.z;
+  gl_PointSize=(0.155+f*0.03)*(uStyle>1.5?1.2:uStyle>0.5?1.6:1.75)*projectionMatrix[1][1]*uPx/-mv.z;
   if(uStyle>1.5&&mod(floor(aO*77.0+0.5),2.0)>0.5)gl_PointSize=0.0;
 #ifdef GLOW
   gl_PointSize*=3.6;
 #endif
   }`;
-const BULB_FS=`varying vec3 vC;varying float vR;varying float vS;void main(){vec2 q=gl_PointCoord-0.5;
+const BULB_FS=`varying vec3 vC;varying float vR;varying float vS;varying float vUp;void main(){vec2 q=gl_PointCoord-0.5;
   if(vS>1.5){vec2 e=vec2(q.x/(0.07+0.26*clamp(q.y+0.45,0.0,1.0)),(q.y-0.05)/0.45);float d2=dot(e,e);if(d2>1.0)discard;gl_FragColor=vec4(mix(vec3(1.0,0.97,0.86),vC,smoothstep(0.1,0.9,d2))*1.2,1.0);return;}
   if(vS>0.5){if(q.y>0.34&&abs(q.x)<0.11){gl_FragColor=vec4(0.72,0.66,0.55,1.0);return;}vec2 e=vec2(q.x/0.32,(q.y+0.06)/0.42);float d2=dot(e,e);if(d2>1.0)discard;
     float hl=smoothstep(0.2,0.0,length(q-vec2(-0.1,-0.16)));gl_FragColor=vec4(vC*(0.75+0.45*(1.0-d2))+hl*0.45,1.0);return;}
-  float d=length(q)*2.0;float e=0.9+0.07*sin(atan(q.y,q.x)*7.0+vR*30.0)+0.03*sin(atan(q.y,q.x)*17.0);
-  if(d>e)discard;gl_FragColor=vec4(vC*(0.93+0.1*(1.0-d)),1.0);}`;
-const bulbGeo=geo({position:[lP,3],aO:[lO,1],aR:[lR,1],aC:[lC,3],aC2:[lC2,3],aBi:[lB,1],aBs:[lS,1]});
+  vec2 r=vec2(q.x,vUp>0.0?q.y:-q.y);
+  if(r.y>-0.035&&r.y<0.1&&abs(r.x)<0.068){gl_FragColor=vec4(vec3(0.11,0.27,0.19)*(0.7+0.45*(1.0-abs(r.x)/0.068)),1.0);return;}
+  float t=(-r.y-0.035)/0.44;if(t<0.0||t>1.0)discard;
+  float w=(0.058+0.07*sin(3.1416*t*0.92))*(1.0-0.88*smoothstep(0.78,1.0,t));if(abs(r.x)>w)discard;
+  float ax=abs(r.x)/w,core=exp(-pow((t-0.36)/0.24,2.0)-ax*ax*2.2);
+  vec3 c=vC*(0.62+0.5*(1.0-ax*ax))+core*0.5*(vec3(1.0)+vC)*0.5;
+  float hl=smoothstep(0.3,0.0,abs(r.x/w+0.45))*smoothstep(0.12,0.4,t)*smoothstep(0.86,0.55,t);
+  gl_FragColor=vec4(c+hl*0.3,1.0);}`;
+const bulbGeo=geo({position:[lP,3],aO:[lO,1],aUp:[lU,1],aR:[lR,1],aC:[lC,3],aC2:[lC2,3],aBi:[lB,1],aBs:[lS,1]});
 const bulbs=new T.Points(bulbGeo,new T.ShaderMaterial({uniforms:U,vertexShader:BULB_VS,fragmentShader:BULB_FS}));
 bulbs.frustumCulled=false;tree.add(bulbs);
 const bulbGlow=new T.Points(bulbGeo,new T.ShaderMaterial({uniforms:U,defines:{GLOW:''},vertexShader:BULB_VS,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  fragmentShader:`varying vec3 vC;varying float vS;void main(){float d=length(gl_PointCoord-0.5)*2.0;if(d>1.0)discard;float a=exp(-d*d*5.0)*(1.0-d);gl_FragColor=vec4(vC*a*(vS>1.5?0.75:0.5),1.0);}`}));
+  fragmentShader:`varying vec3 vC;varying float vS;void main(){float d=length(gl_PointCoord-0.5)*2.0;if(d>1.0)discard;float a=exp(-d*d*5.0)*(1.0-d);gl_FragColor=vec4(vC*a*(vS>1.5?0.75:vS>0.5?0.5:0.4),1.0);}`}));
 bulbGlow.frustumCulled=false;bulbGlow.visible=false;bulbGlow.renderOrder=2;tree.add(bulbGlow);
 const candleBodies=(()=>{const ids=lR.map((_,i)=>i).filter(i=>i%2===0);
   const m=new T.InstancedMesh(new T.CylinderGeometry(0.017,0.019,0.1,10).translate(0,0.05,0),patch(new T.MeshStandardMaterial({color:'#f6efe1',roughness:0.6,emissive:'#3a2a10',emissiveIntensity:0.5}),'inst'),ids.length);
@@ -799,7 +805,7 @@ const cycle=()=>{modeT=(modeT+1)%4;tip(modeBtn,'Lights: '+NAMES[modeT]);modeBtn.
 modeBtn.addEventListener('click',cycle);
 let lightsHidden=false;const cordBtn=$('#cordBtn');
 let lightStyle=0;
-function applyLightVis(){bulbs.visible=!lightsHidden;bulbGlow.visible=!lightsHidden&&lightStyle>0;cordMesh.visible=!lightsHidden&&lightStyle!==2;candleBodies.visible=!lightsHidden&&lightStyle===2}
+function applyLightVis(){bulbs.visible=!lightsHidden;bulbGlow.visible=!lightsHidden;cordMesh.visible=!lightsHidden&&lightStyle!==2;candleBodies.visible=!lightsHidden&&lightStyle===2}
 function setLightStyle(v){lightStyle=v;U.uStyle.value=v;applyLightVis()}
 function setLights(h,save){lightsHidden=!!h;applyLightVis();tip(cordBtn,lightsHidden?'String lights: hidden':'String lights: on');cordBtn.setAttribute('aria-pressed',!lightsHidden);if(save)saveDraft()}
 cordBtn.addEventListener('click',()=>setLights(!lightsHidden,true));
@@ -1541,12 +1547,12 @@ function renderKinds(){
 $('#dcKinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(dcKinds.has(k)){if(dcKinds.size>1)dcKinds.delete(k)}else dcKinds.add(k);renderKinds()});
 $('#dcPhLook').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;dcPhotoLook=+b.dataset.i;
   orn.forEach(o=>{if(o.photo&&dcPhotos.includes(o.photo)){o.c=dcPhotoLook;applyOrn(o)}});saveDraft();renderKinds()});
-const LIGHTS=[['Fairy lights','Little chalky bulbs on a black cord'],['Old-fashioned bulbs','Big glowing bulbs, like grandma\'s tree'],['Candles','Gently flickering, the old European way']];
+const LIGHTS=[[0,'Fairy lights','Red, green and warm white bulbs on a green cord'],[2,'Candles','Gently flickering, the old European way']];
 function renderSetting(){
   $('#dcWalls').innerHTML=`<button type="button" data-w="-1" aria-label="Royal blue" title="Royal blue" aria-pressed="${WALL===-1}" style="background:#296ed4"></button>`+
     PATS.map((P,i)=>`<button type="button" data-w="${i}" aria-label="${P[0]}" title="${P[0]}" aria-pressed="${WALL===i}" style="background:url(${patURL(i)}) 0 0/70px"></button>`).join('');
   $('#dcRoom').checked=ROOM;
-  $('#dcLights').innerHTML=LIGHTS.map(([n,d],i)=>`<button type="button" data-l="${i}" aria-pressed="${lightStyle===i}">${n}<small>${d}</small></button>`).join('')}
+  $('#dcLights').innerHTML=LIGHTS.map(([i,n,d])=>`<button type="button" data-l="${i}" aria-pressed="${lightStyle===i}">${n}<small>${d}</small></button>`).join('')}
 $('#dcWalls').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;setScene(+b.dataset.w,ROOM);saveDraft();renderSetting()});
 $('#dcRoom').addEventListener('change',()=>{setScene(WALL,$('#dcRoom').checked);saveDraft();resize()});
 $('#dcLights').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;setLightStyle(+b.dataset.l);saveDraft();renderSetting()});
