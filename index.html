@@ -12,7 +12,7 @@
 <meta name="claude:search" content="A Merry Christmas page on grainy denim-blue paper with an interactive 3D Christmas tree. Make it yours: write a wish, switch the string lights and snow on or off, recolour baubles in classic, glass, candy-stripe, glitter or lacquered finishes, give them little pictures, memory notes or your own photos sealed inside the glass, pick a wallpaper or a cozy room, old-fashioned bulbs or candles, drag ornaments onto the branches, then preview it and share a private link that opens the live tree with the photos inside, or save a video. Pinch to zoom on phones. A personal holiday card maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Work+Sans:ital,wght@0,300;0,600;1,700&family=DM+Mono:wght@400;500&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Work+Sans:ital,wght@0,300;0,600;1,700&family=DM+Mono:wght@400;500&family=Caveat:wght@500;700&family=Limelight&display=swap" rel="stylesheet">
 <style>
 /* VOICE: cheerful and hand-made, like a riso-printed holiday zine cover.
    IDEA: a cobalt poster with string lights doodled across it, and a real tree standing on it.
@@ -347,6 +347,84 @@ body.cardopen .tray{display:none}
 </div>
 <div id="tray" class="tray" hidden><p class="trayh" id="trayH"></p><div class="trayr" id="trayR"></div></div>
 <div id="ghost" class="ghost" hidden></div>
+<style>
+/* the letter people receive: a striped card, an envelope that opens, a letter that rises */
+.intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(10,30,90,.12);opacity:0;transition:opacity .5s}
+.intro[hidden]{display:none}
+.intro.in{opacity:1}
+.icard{position:relative;width:min(84vw,1100px);height:84vh;border-radius:44px;overflow:hidden;transform:scale(.92) translateY(16px);transition:transform .8s cubic-bezier(.2,.9,.25,1),opacity .6s;box-shadow:0 30px 70px rgba(5,20,70,.35)}
+.intro.in .icard{transform:none}
+.istr{position:absolute;inset:0;width:100%;height:100%;display:block}
+.env{position:absolute;left:50%;bottom:-3%;width:min(62%,64vh);aspect-ratio:3/2;transform:translateX(-50%);perspective:1400px}
+.eback,.efront{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.eback{z-index:1}.efront{z-index:4}
+.eflap{position:absolute;left:0;top:0;width:100%;height:60%;transform-origin:50% 0;transform-style:preserve-3d;z-index:5;transition:transform .85s cubic-bezier(.5,0,.3,1),z-index 0s .42s}
+.eflap svg{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;display:block}
+.eflap .fb{transform:rotateX(180deg)}
+.intro.open .eflap{transform:rotateX(180deg);z-index:2}
+.letter{position:absolute;left:8%;width:84%;height:128%;bottom:3%;z-index:3;transform:translateY(38%);transition:transform 1.05s cubic-bezier(.2,.8,.25,1)}
+.intro.up .letter{transform:translateY(-14%)}
+.lbg{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 -4px 10px rgba(60,20,30,.12))}
+.lin{position:absolute;left:8%;right:8%;top:9%;display:grid;justify-items:center;text-align:center;gap:clamp(8px,1.8vh,20px);opacity:0;transition:opacity .6s .35s}
+.intro.up .lin{opacity:1}
+.lt{margin:0;font:400 clamp(26px,4.2vw,58px)/1.05 Limelight,Georgia,serif;color:#0a5cff}
+.lp{margin:0;max-width:16em;font:400 clamp(15px,1.7vw,22px)/1.4 "Work Sans",system-ui,sans-serif;color:#3f6b3c;letter-spacing:.02em}
+.lbtn{height:48px;padding:0 28px;border-radius:999px;border:1.5px solid #f3e2a2;background:#fff;color:#0a5cff;font:700 18px/1 "Work Sans",system-ui,sans-serif;cursor:pointer;margin-top:clamp(4px,1.6vh,18px);box-shadow:0 2px 0 rgba(10,60,160,.12)}
+.lbtn:hover{transform:translateY(-1px)}
+.lbtn:focus-visible,.lsnd:focus-visible{outline:2px solid #0a5cff;outline-offset:3px}
+.lsnd{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;border:0;background:none;color:#2b2b2b;font:400 16px "Work Sans",system-ui,sans-serif;cursor:pointer}
+.lsnd svg{width:24px;height:24px;color:#4c5a24}
+.lsnd[aria-pressed=false] .wave{display:none}
+.intro.bye{opacity:0;transition:opacity .55s .3s}
+.intro.bye .letter{transform:translateY(-34%);transition:transform .6s ease-in}
+.intro.bye .icard{transform:scale(.97)}
+@media (max-aspect-ratio:1/1){.icard{width:92vw;height:80vh;border-radius:32px}.env{width:min(96%,64vh)}.letter{height:150%}.intro.up .letter{transform:translateY(-22%)}.intro.bye .letter{transform:translateY(-40%)}.lin{top:6%}}
+/* what people see after opening: no big heading, the wish first */
+body.viewing .ttl{display:none}
+body.viewing .lay .l{top:12vh;left:12vw;max-width:min(24em,30vw)}
+body.viewing .lay .r{top:40vh;right:14vw}
+body.viewing .lay .m{top:auto;bottom:8vh;right:7vw;max-width:min(16em,calc(50vw - 300px))}
+@media (max-width:1500px) and (min-aspect-ratio:1/1){body.viewing .lay .m{bottom:calc(8vh + 72px);max-width:16em}}
+body.viewing .lay,body.viewing .cta,body.viewing .tools{transition:opacity .8s .35s}
+body.introon .lay,body.introon .cta,body.introon .tools,body.introon .pvbar{opacity:0!important;pointer-events:none;transition:none}
+body.viewing .cta{left:auto;right:8vw;top:11vh;bottom:auto;transform:none;height:48px;min-height:48px;padding:0 26px;font-size:20px;line-height:1;background:#ececec;box-shadow:none;white-space:nowrap}
+body.viewing .cta:hover{transform:translateY(-2px);box-shadow:none}
+body.viewing .tools{left:50%;transform:translateX(-50%)}
+body.viewing .pvbar{bottom:calc(7vh + 70px);z-index:25}
+@media (max-aspect-ratio:1/1){
+  body.viewing .lay .l{top:7vh;left:6vw;max-width:58vw}
+  body.viewing .lay .r{top:7vh;right:6vw;max-width:30vw}
+  body.viewing .cta{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(4vh + 66px);font-size:18px;padding:0 24px}
+  body.viewing .cta:hover{transform:translateX(-50%)}
+  body.viewing .pvbar{bottom:calc(4vh + 64px)}}
+</style>
+<div id="intro" class="intro" hidden role="dialog" aria-modal="true" aria-label="A Christmas tree for you">
+  <div class="icard">
+    <svg class="istr" id="istr" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="env">
+      <svg class="eback" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 Q0 0 34 0 H566 Q600 0 600 34 V400 H0Z" fill="#5e7a55"/></svg>
+      <div class="eflap" aria-hidden="true">
+        <svg class="ff" viewBox="0 0 600 240" preserveAspectRatio="none"><path d="M0 0 H600 L338 214 Q300 244 262 214Z" fill="#93aa77"/><path d="M0 0 L262 214 Q300 244 338 214 L600 0" fill="none" stroke="#7d9663" stroke-width="3"/></svg>
+        <svg class="fb" viewBox="0 0 600 240" preserveAspectRatio="none"><path d="M0 0 H600 L338 214 Q300 244 262 214Z" fill="#56704d"/></svg>
+      </div>
+      <div class="letter">
+        <svg class="lbg" id="lbg" viewBox="0 0 410 450" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="lin">
+          <h2 class="lt">Merry Christmas</h2>
+          <p class="lp" id="introTxt"></p>
+          <button class="lbtn" id="introOpen" type="button">Tap here to open</button>
+          <button class="lsnd" id="introSnd" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Sound on</span></button>
+        </div>
+      </div>
+      <svg class="efront" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 40 L262 262 Q300 290 338 262 L600 40 V400 H0Z" fill="#a3b884"/>
+        <path d="M0 40 L262 262 M600 40 L338 262" stroke="#7d9663" stroke-width="3" fill="none"/>
+        <path d="M6 400 L250 200 Q300 160 350 200 L594 400Z" fill="#a9be8a"/>
+        <path d="M6 400 L250 200 M594 400 L350 200" stroke="#7d9663" stroke-width="5" fill="none"/>
+      </svg>
+    </div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="loader" role="status">Stringing the lights…</div>
 
@@ -1245,13 +1323,13 @@ function showMessage(on){
   pL.textContent='';if(!wishOpened){const b=document.createElement('strong');b.textContent=D.to?'Dear '+D.to+',':'A message for you';pL.append(b,document.createElement('br'),'Tap a present under the tree to open it.')}
   else{if(D.to){const b=document.createElement('strong');b.textContent='Dear '+D.to+',';pL.append(b,document.createElement('br'))}
   pL.append(D.msg||'Wishing you a Christmas full of warmth and wonderful memories.')}
-  pR.textContent='';pR.append('With love');if(D.from){pR.append(',',document.createElement('br'));const e=document.createElement('em');e.textContent=D.from;pR.append(e)}
+  pR.textContent='';if(D.from)pR.append('From,',document.createElement('br'),D.from);else pR.append('With love');
   pM.textContent=orn.some(hasMem)?'Tap the baubles with pictures to open the memories':matchMedia('(hover: none), (max-width: 820px)').matches?'Run your finger through the tree and see the magic':'Run your cursor through the tree and see the magic';
 }
 function setMode(m){
   mode=m;editCalm=m==='edit';if(m==='edit')controls.autoRotate=false;document.body.classList.toggle('editing',m==='edit');document.body.classList.toggle('viewing',m==='view');
   ed.hidden=m!=='edit';pvbar.hidden=!(m==='view'&&preview);ctaB.hidden=m==='edit'||(m==='view'&&preview);
-  ctaB.textContent=m==='view'?'Make your own':'Make it yours';
+  ctaB.textContent=m==='view'?'Create your own':'Make it yours';
   showMessage(m==='view');if(m!=='edit'){sel=null;refreshForm()}flowAfterMode(m);viewHook(m);resize();
 }
 function enterView(isPreview,withPhotos){preview=isPreview;hidePhotos=!withPhotos;orn.forEach(applyOrn);setMode('view');
@@ -1455,12 +1533,31 @@ $('#pfX').addEventListener('click',()=>setMode('normal'));
 {const pf=$('#pfFiles');pf.addEventListener('change',async()=>{const files=[...(pf.files||[])];pf.value='';if(files.length){await addPhotos(files);pfShow()}})}
 pTo.addEventListener('input',()=>setWish('to',pTo.value));pMsg.addEventListener('input',()=>setWish('msg',pMsg.value));pFrom.addEventListener('input',()=>setWish('from',pFrom.value));
 
+/* the received letter: the envelope opens, the letter rises; "Tap here to open" lights the tree */
+const introEl=$('#intro'),introOpen=$('#introOpen'),introSnd=$('#introSnd');let introSound=true,introT=[];
+{const r=mul(5150),N=13;let d='';for(let i=0;i<N;i++){const x0=(i+0.26)*1000/N,w=1000/N*0.48,a=[],b=[];
+    for(let y=0;y<=1000;y+=100)a.push((x0+(r()-0.5)*12).toFixed(1)+' '+y);for(let y=1000;y>=0;y-=100)b.push((x0+w+(r()-0.5)*12).toFixed(1)+' '+y);d+='M'+a.concat(b).join(' L')+'Z'}
+  $('#istr').innerHTML=`<rect width="1000" height="1000" fill="#ffc6bc"/><path d="${d}" fill="#0a6cff"/>`;
+  const W=410,Hh=450,m=10,arc=(n,len,dx,dy)=>{let s='';const st=len/n;for(let i=0;i<n;i++)s+=`a${st/2} ${st/2} 0 0 1 ${(dx*st).toFixed(2)} ${(dy*st).toFixed(2)}`;return s};
+  $('#lbg').innerHTML=`<path d="M${m} ${m}${arc(24,W-2*m,1,0)}${arc(26,Hh-2*m,0,1)}${arc(24,W-2*m,-1,0)}${arc(26,Hh-2*m,0,-1)}Z" fill="#fbe8e6"/>`}
+function showIntro(){
+  $('#introTxt').textContent=D.from?`Memories tucked in a Christmas tree sent by ${D.from}`:'Memories tucked in a Christmas tree, just for you';
+  introT.forEach(clearTimeout);introEl.className='intro';introEl.hidden=false;document.body.classList.add('introon');void introEl.offsetWidth;
+  if(reduce){introEl.classList.add('in','open','up');return}
+  introT=[setTimeout(()=>introEl.classList.add('in'),30),setTimeout(()=>introEl.classList.add('open'),750),setTimeout(()=>introEl.classList.add('up'),1550),setTimeout(()=>{try{introOpen.focus({preventScroll:true})}catch(e){}},2600)]}
+function hideIntro(now){introT.forEach(clearTimeout);document.body.classList.remove('introon');if(now||introEl.hidden){introEl.hidden=true;introEl.className='intro';return}
+  introEl.classList.add('bye');introT=[setTimeout(()=>{introEl.hidden=true;introEl.className='intro'},950)]}
+introSnd.addEventListener('click',()=>{introSound=!introSound;introSnd.setAttribute('aria-pressed',introSound);introSnd.querySelector('span').textContent=introSound?'Sound on':'Sound off'});
+introOpen.addEventListener('click',()=>{hideIntro(false);
+  if(introSound){try{if(!ac)startAudio();ac.resume();soundOn=true;tip(sndBtn,'Sound: on');sndBtn.setAttribute('aria-pressed',true)}catch(e){}}
+  setTimeout(lightUp,380)});
+
 /* ======== the opening: a dim tree, tap the star, the lights come on one by one with a music box ======== */
 const dimEl=$('#dim'),openHint=$('#openHint');let opening=false,revealing=false;
-function startOpening(){opening=true;revealing=false;U.uReveal.value=0;dimEl.classList.add('on');openHint.hidden=false;wishOpened=false;showMessage(true)}
-function endOpening(){opening=false;revealing=false;U.uReveal.value=1;dimEl.classList.remove('on');openHint.hidden=true;wishOpened=true}
+function startOpening(){opening=true;revealing=false;U.uReveal.value=0;wishOpened=true;showMessage(true);showIntro()}
+function endOpening(){opening=false;revealing=false;U.uReveal.value=1;dimEl.classList.remove('on');openHint.hidden=true;wishOpened=true;hideIntro(true)}
 function lightUp(){if(!opening)return;opening=false;openHint.hidden=true;revealing=true;U.uReveal.value=0;setTimeout(()=>dimEl.classList.remove('on'),250);
-  playJingle();emit(star.getWorldPosition(tmpV),80,1.4)}
+  if(introSound)playJingle();emit(star.getWorldPosition(tmpV),80,1.4)}
 function stepOpening(dt){
   if(revealing){U.uReveal.value=Math.min(1,U.uReveal.value+dt/3.4);if(U.uReveal.value>=1)revealing=false}
   if(opening){star.material.emissiveIntensity=0.7+0.6*Math.sin(t*4);halo.material.opacity=0.55+0.35*Math.sin(t*4);halo.scale.setScalar(2.2+0.4*Math.sin(t*4))}}
