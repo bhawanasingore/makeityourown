@@ -1572,15 +1572,9 @@ else{
   if(!askMotion){gotMotion=false;setMotion(true);setTimeout(()=>{if(tiltOn&&!gotMotion)setMotion(false)},2000)}
 }
 
-/* ======== test flows for "Make it yours": ?flow=tap and ?flow=photos (default: the side panel) ======== */
-const FLOW_ASK=new URLSearchParams(location.search).get('flow')||(location.hash.match(/^#flow-(\w+)/)||[])[1]||null;
-const FLOW=['tap','photos','decorate'].includes(FLOW_ASK)?FLOW_ASK:'panel';
-if(FLOW_ASK)document.body.classList.add('testflow');
+/* ======== "Make it yours" always opens the decorate-your-own flow (the other test flows are kept in the code but switched off) ======== */
+const FLOW='decorate';
 document.body.classList.add('flow-'+FLOW);
-/* on test links, a small picker shows which flow this is and switches between them */
-if(FLOW_ASK){const fp_=$('#flowPick'),fs=$('#flowSel');fp_.hidden=false;fs.value=FLOW;
-  fs.addEventListener('change',()=>{const v=fs.value;let framed=true;try{framed=window.top!==window}catch(e){}
-    if(!framed&&/^https?:$/.test(location.protocol)){location.href=location.origin+'/?flow='+v}else{location.hash='flow-'+v;location.reload()}})}
 const tapUI=$('#tapUI'),cardEl=$('#card'),cardTabs=$('#cardTabs'),cardSw=$('#cardSw'),cardNote=$('#cardNote'),cardFile=$('#cardFile'),cardRm=$('#cardRm'),cardAdd=$('#cardAdd');
 const wishEl=$('#wish'),wTo=$('#wTo'),wMsg=$('#wMsg'),wFrom=$('#wFrom'),pfEl=$('#pf'),pfStep=$('#pfStep'),pfBack=$('#pfBack'),pfNext=$('#pfNext'),pfCount=$('#pfCount');
 const pTo=$('#pTo'),pMsg=$('#pMsg'),pFrom=$('#pFrom'),pfSecs=[...pfEl.querySelectorAll('section')];
