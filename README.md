@@ -20,7 +20,7 @@ An interactive 3D Christmas tree card.
 ## Setup on Vercel
 
 1. Add New → Project → import this repository → Deploy (framework preset: Other).
-2. In the project: Storage → Create → Blob. Choose **Private** access and connect it to this project. This adds the `BLOB_READ_WRITE_TOKEN` variable automatically.
+2. In the project: Storage → Create → Blob. Region **Frankfurt (fra1)**, access **Private**, and tick **"Add a read-write token env var to this connection"** (this creates `BLOB_READ_WRITE_TOKEN`, which the code needs). Connect it to this project.
 3. Redeploy (Deployments → ⋯ → Redeploy) so the functions pick up the new variable.
 
 Optional environment variables:
