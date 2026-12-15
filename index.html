@@ -64,6 +64,7 @@ body.editing #kids,body.room #kids{display:none}
   .cta{bottom:calc(5vh + 70px)}
   .tools{left:50%;transform:translateX(-50%);bottom:4vh}}
 .touch{display:none}
+@media (max-aspect-ratio:1/1){.ic{background:rgba(26,76,178,.62)}}
 @media (max-width:430px){.ic{width:44px;height:44px}.ic svg{width:22px;height:22px}.tools{gap:8px}}
 @media (hover:none),(max-width:820px){.touch{display:inline}.mouse{display:none}}
 </style>
@@ -438,21 +439,22 @@ body.viewing .pvbar{bottom:calc(7vh + 70px);z-index:25}
 <script>
 {
 const $=s=>document.querySelector(s);
+let snowDepth=x=>0,snowFloor=0;
 /* screen-wide snowfall, drawn on its own 2D layer */
 {const sc=$('#snow'),sx=sc.getContext('2d'),btn=$('#snowBtn'),dc=$('#drift'),dx=dc.getContext('2d');let W=0,H=0,fl=[],on=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   try{const v=localStorage.getItem('tree-snow');if(v)on=v==='on'}catch(e){}
   const mk=(f,y)=>{const z=Math.random();Object.assign(f,{x:Math.random()*W,y,r:0.8+z*z*3.4,v:16+z*58,sw:Math.random()*6.28,ss:0.5+Math.random()*0.8,sa:6+z*20,a:0.5+z*0.45,alive:true});return f};
   /* the snowbank: a height per 4px column that grows as flakes land and melts away when snow is switched off */
-  const BW=4;let hb=new Float32Array(0),shape=new Float32Array(0),maxH=60,melting=false;
+  const BW=4;let hb=new Float32Array(0),shape=new Float32Array(0),maxH=60,floor=12,melting=false;
   const sizeBank=()=>{const n=Math.ceil(W/BW)+2,old=hb;hb=new Float32Array(n);for(let i=0;i<n;i++)hb[i]=old.length?old[Math.min(old.length-1,Math.round(i*old.length/n))]:0;
-    maxH=Math.max(34,Math.min(96,H*(H>W?0.075:0.1)));shape=new Float32Array(n);const p1=Math.random()*6,p2=Math.random()*6;
+    const port=H>W;floor=port?Math.round(H*0.04+60):Math.max(10,Math.min(18,H*0.022));maxH=port?Math.max(floor+30,Math.min(160,H*0.2)):Math.max(34,Math.min(96,H*0.1));snowFloor=floor;shape=new Float32Array(n);const p1=Math.random()*6,p2=Math.random()*6;
     for(let i=0;i<n;i++){const u=i/(n-1),e=Math.pow(Math.abs(u-0.5)*2,3);shape[i]=0.62+0.16*Math.sin(u*7.3+p1)+0.09*Math.sin(u*17+p2)+0.32*e}};
-  const bankAt=x=>{const i=Math.max(0,Math.min(hb.length-1,Math.round(x/BW)));return hb[i]};
-  const land=(x,r)=>{const c=Math.round(x/BW),sp=Math.round((7+r*4)/BW),A=r*r*34;let wsum=0;for(let k=-sp;k<=sp;k++)wsum+=sp+1-Math.abs(k);
-    for(let k=-sp;k<=sp;k++){const i=c+k;if(i<0||i>=hb.length)continue;const cap=maxH*shape[i],room=Math.max(0.12,1-hb[i]/cap);hb[i]=Math.min(cap,hb[i]+A*(sp+1-Math.abs(k))/wsum/BW*room)}};
+  const bankAt=x=>{const i=Math.max(0,Math.min(hb.length-1,Math.round(x/BW)));return hb[i]||0};snowDepth=bankAt;
+  const land=(x,r)=>{const c=Math.round(x/BW),low=bankAt(x)<floor,sp=Math.round((7+r*4)*(low?2.6:1)/BW),A=r*r*34;let wsum=0;for(let k=-sp;k<=sp;k++)wsum+=sp+1-Math.abs(k);
+    for(let k=-sp;k<=sp;k++){const i=c+k;if(i<0||i>=hb.length)continue;const cap=floor+(maxH-floor)*Math.min(1,shape[i]),room=hb[i]<floor?6:Math.max(0.12,1-(hb[i]-floor)/Math.max(1,cap-floor));hb[i]=Math.min(cap,hb[i]+A*(sp+1-Math.abs(k))/wsum/BW*room)}};
   const stepBank=dt=>{const n=hb.length;if(!n)return;
     if(melting){let any=false;for(let i=0;i<n;i++){hb[i]=Math.max(0,hb[i]*Math.exp(-dt*1.6)-dt*10);if(hb[i]>0)any=true}if(!any)melting=false}
-    else{const k=Math.min(1,dt*1.5);let prev=hb[0];for(let i=1;i<n-1;i++){const cur=hb[i];hb[i]+=k*0.25*(prev+hb[i+1]-2*cur);prev=cur}}};
+    else{const k=Math.min(1,dt*3);let prev=hb[0];for(let i=1;i<n-1;i++){const cur=hb[i];hb[i]+=k*0.25*(prev+hb[i+1]-2*cur);prev=cur}}};
   const drawBank=()=>{dx.clearRect(0,0,W,H);const n=hb.length;let top=0;for(let i=0;i<n;i++)if(hb[i]>top)top=hb[i];if(top<0.3)return;
     const y=i=>H-hb[i]+1;dx.beginPath();dx.moveTo(-BW,H+2);dx.lineTo(-BW,y(0));for(let i=0;i<n;i++){const xm=i*BW,xn=(i+1)*BW;dx.quadraticCurveTo(xm,y(i),(xm+xn)/2,(y(i)+y(Math.min(n-1,i+1)))/2)}
     dx.lineTo(W+BW,H+2);dx.closePath();
@@ -517,21 +519,33 @@ const $=s=>document.querySelector(s);
     else el('circle',{cx:0,cy:-25,r:5.5,fill:k.hatD},k.head);
     el('rect',{x:-17,y:-10,width:34,height:6,rx:3,fill:k.hatD},k.head);
     k.hit=el('ellipse',{class:'hit',cx:0,cy:-66,rx:58,ry:80,fill:'transparent'},k.g);
-    Object.assign(k,{st:'wait',t:0,x:0,ph:0,wa:0,sy:1,po:0,aA:12,aL:0,mn:999,mx:0,ml:0,paused:false,until:0,dir:-k.side,step:0,ld:''});
+    Object.assign(k,{st:'wait',t:0,x:0,ph:0,wa:0,sy:1,po:0,aA:12,aL:0,mn:999,mx:0,ml:0,paused:false,until:0,dir:-k.side,step:0,ld:'',gy:0,sgy:0});
     k.hit.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')k.paused=true});
     k.hit.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')k.paused=false});
     k.hit.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){k.paused=true;k.until=performance.now()+2600}});
   }
+  /* each child picks a free spot near the tree, clear of the buttons and text along the bottom */
+  let planT=0;
+  const plan=(W,H,sc,port)=>{const hw=74*sc,obs=[],taken=[];
+    for(const q of['.tools','.cta','.lay .m','.pvbar']){const e=$(q);if(!e)continue;const rc=e.getBoundingClientRect();if(rc.width<2||rc.height<2)continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.opacity==='0')continue;obs.push(rc)}
+    for(const k of KIDS){const want=W/2+k.side*(port?W*0.37:Math.max(250,W*0.19)),top=H-Math.max(snowFloor,snowDepth(want))-40-145*sc,
+        blocks=obs.filter(o=>o.bottom>top&&o.top<H).map(o=>[o.left-10,o.right+10]),cands=[want];
+      for(const o of blocks.concat(taken))cands.push(o[0]-hw,o[1]+hw);
+      let best=want,bd=1e9;
+      for(const c of cands){if(c<hw*0.6||c>W-hw*0.6)continue;if(blocks.some(o=>c+hw>o[0]&&c-hw<o[1])||taken.some(o=>c+hw>o[0]&&c-hw<o[1]))continue;
+        const d=Math.abs(c-want)+(Math.sign(c-W/2)!==k.side?W*0.2:0);if(d<bd){bd=d;best=c}}
+      if(!['flop','angel','getup'].includes(k.st))k.tx=best;taken.push([k.tx-hw,k.tx+hw])}};
   let last=performance.now();
   const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(0.05,(now-last)/1000);last=now;
     const b=document.body,show=!b.classList.contains('editing')&&!b.classList.contains('room')&&(!introE||introE.hidden);
     sv.style.display=show?'':'none';if(!show)return;
     const W=innerWidth,H=innerHeight,port=H>W,sc=port?Math.min(0.8,Math.max(0.5,W/390*0.58)):Math.min(1.15,Math.max(0.62,H/900*0.95)),
-      gy=port?H-84:H-14,on=snowB.getAttribute('aria-pressed')==='true',sp=port?60:95;
-    for(const k of KIDS){const s=k.side,tx=W/2+s*(port?W*0.37:Math.max(270,W*0.21)),off=s<0?-80*sc:W+80*sc,lr=-s*8;
+      gyAt=x=>H-snowDepth(x)+3*sc,on=snowB.getAttribute('aria-pressed')==='true',sp=port?60:95;
+    planT-=dt;if(planT<=0||!KIDS[0].tx){planT=0.5;plan(W,H,sc,port)}
+    for(const k of KIDS){const s=k.side,tx=k.tx,off=s<0?-80*sc:W+80*sc,lr=-s*8;
       if(k.paused&&k.until&&now>k.until){k.paused=false;k.until=0}
       const d=k.paused?0:dt;k.t+=d;let walking=false;
-      if(k.st==='wait'){if(on&&k.t>k.delay){k.st='walk';k.x=off;k.t=0}}
+      if(k.st==='wait'){if(on&&k.t>k.delay&&snowDepth(tx)>=snowFloor*0.85){k.st='walk';k.x=off;k.t=0;k.gy=gyAt(off)}}
       else if(k.st==='gone'){if(on){k.st='wait';k.t=0}}
       else if(k.st==='walk'){if(!on)k.st='leave';else{const dx=tx-k.x;if(Math.abs(dx)<1){k.st='flop';k.t=0;k.mn=999;k.mx=0;k.ml=0}else{k.dir=Math.sign(dx);const m=Math.min(Math.abs(dx),sp*d);k.x+=k.dir*m;walking=m>0}}
         k.aA+=(12-k.aA)*Math.min(1,dt*8);k.aL*=1-Math.min(1,dt*8);k.sy+=(1-k.sy)*Math.min(1,dt*8)}
@@ -542,15 +556,16 @@ const $=s=>document.querySelector(s);
       else if(k.st==='leave'){if(on)k.st='walk';else{k.dir=s;k.x+=s*sp*1.15*d;walking=d>0;if(s<0?k.x<off:k.x>off){k.st='gone';k.t=0}}}
       if(k.st==='leave'||k.st==='gone'||k.st==='wait')k.po=Math.max(0,k.po-dt/3);
       if(k.st==='flop'||k.st==='angel'||k.st==='getup')k.x=tx;
-      if(walking){k.ph+=d*9;const st=Math.floor(k.ph/Math.PI);if(st!==k.step){k.step=st;if(on&&fps.length<40)fps.push({a:0,e:el('ellipse',{cx:f1(k.x+(st%2?8:-8)*sc),cy:f1(gy-1),rx:f1(5.5*sc),ry:f1(2.3*sc),fill:'#c3d7ef'},prints)})}}
+      k.gy+=(gyAt(k.x)-k.gy)*Math.min(1,dt*6);if(k.st==='flop'||k.st==='angel')k.sgy=k.gy;
+      if(walking){k.ph+=d*9;const st=Math.floor(k.ph/Math.PI);if(st!==k.step){k.step=st;if(on&&fps.length<40)fps.push({a:0,e:el('ellipse',{cx:f1(k.x+(st%2?8:-8)*sc),cy:f1(k.gy-1),rx:f1(5.5*sc),ry:f1(2.3*sc),fill:'#c3d7ef'},prints)})}}
       k.wa+=((walking?1:0)-k.wa)*Math.min(1,dt*10);
       /* the patch and dent stay where the angel was made */
       k.spot.setAttribute('opacity',f1(k.po*10/10));
-      if(k.po>0){k.spot.setAttribute('transform',`translate(${f1(tx)} ${f1(gy)}) rotate(${lr}) scale(${sc.toFixed(3)} ${(sc*SY).toFixed(3)})`);
+      if(k.po>0){k.spot.setAttribute('transform',`translate(${f1(tx)} ${f1(k.sgy)}) rotate(${lr}) scale(${sc.toFixed(3)} ${(sc*SY).toFixed(3)})`);
         if(k.mx>0){const dd=impD(k);if(dd!==k.ld){k.rim.setAttribute('d',dd);k.dent.setAttribute('d',dd);k.ld=dd}}else if(k.ld){k.rim.setAttribute('d','');k.dent.setAttribute('d','');k.ld=''}}
       const vis=k.st!=='wait'&&k.st!=='gone';k.g.setAttribute('display',vis?'inline':'none');if(!vis)continue;
       const lie=(1-k.sy)/(1-SY),bob=-Math.abs(Math.sin(k.ph))*3*k.wa,rot=Math.sin(k.ph)*4*k.wa+lie*lr;
-      k.g.setAttribute('transform',`translate(${f1(k.x)} ${f1(gy+bob*sc)}) rotate(${rot.toFixed(2)}) scale(${sc.toFixed(3)} ${(sc*k.sy).toFixed(3)})`);
+      k.g.setAttribute('transform',`translate(${f1(k.x)} ${f1(k.gy+bob*sc)}) rotate(${rot.toFixed(2)}) scale(${sc.toFixed(3)} ${(sc*k.sy).toFixed(3)})`);
       k.legs.forEach((g,j)=>{const i=j?1:-1,lift=Math.max(0,Math.sin(k.ph+(j?Math.PI:0)))*6*k.wa;g.setAttribute('transform',`translate(${i*8} ${f1(-58-lift)}) rotate(${f1(-i*k.aL)})`)});
       k.arms.forEach((g,j)=>{const i=j?1:-1,sw=Math.sin(k.ph+(j?0:Math.PI))*8*k.wa;g.setAttribute('transform',`translate(${i*17} -93) rotate(${f1(-i*(k.aA+sw))})`)});
       const angel=k.st==='angel'&&!k.paused,happy=(angel||k.st==='flop')&&!k.paused,laugh=angel&&Math.sin(k.t*3.4)>0;
