@@ -64,17 +64,17 @@ body.editing #kids,body.room #kids{display:none}
   .cta{bottom:calc(5vh + 70px)}
   .tools{left:50%;transform:translateX(-50%);bottom:4vh}}
 .touch{display:none}
-@media (max-aspect-ratio:1/1){.ic{background:rgba(26,76,178,.62)}}
 @media (max-width:430px){.ic{width:44px;height:44px}.ic svg{width:22px;height:22px}.tools{gap:8px}}
+@media (max-aspect-ratio:1/1){.tools{bottom:12vh;gap:20px}.ic{width:50px;height:50px}.ic svg{width:24px;height:24px}#cordBtn,#feel,#motBtn{display:none!important}.cta{bottom:calc(12vh + 72px)}.pvbar{bottom:calc(12vh + 66px)}}
 @media (hover:none),(max-width:820px){.touch{display:inline}.mouse{display:none}}
 </style>
 <div class="paper" id="paper"></div>
 <h1 class="ttl">Merry Christmas</h1>
-<canvas id="drift" aria-hidden="true"></canvas>
 <canvas id="c" aria-label="Interactive 3D Christmas tree. Move over the branches to brush them."></canvas>
 <div class="vig"></div>
 <div class="dim" id="dim"></div>
 <button class="openhint" id="openHint" type="button" hidden>Tap the star to light up your tree</button>
+<canvas id="drift" aria-hidden="true"></canvas>
 <svg id="kids" aria-hidden="true"></svg>
 <canvas id="snow" aria-hidden="true"></canvas>
 <main class="lay">
@@ -398,11 +398,11 @@ body.viewing .cta:hover{transform:translateY(-2px);box-shadow:none}
 body.viewing .tools{left:50%;transform:translateX(-50%)}
 body.viewing .pvbar{bottom:calc(7vh + 70px);z-index:25}
 @media (max-aspect-ratio:1/1){
-  body.viewing .lay .l{top:7vh;left:6vw;max-width:58vw}
-  body.viewing .lay .r{top:7vh;right:6vw;max-width:30vw}
-  body.viewing .cta{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(4vh + 66px);font-size:18px;padding:0 24px}
-  body.viewing .cta:hover{transform:translateX(-50%)}
-  body.viewing .pvbar{bottom:calc(4vh + 64px)}}
+  body.viewing .lay .l{top:17vh;left:4.5vw;max-width:46vw}
+  body.viewing .lay .r{top:35vh;right:11vw;max-width:30vw}
+  body.viewing .cta{top:3vh;right:5vw;left:auto;bottom:auto;transform:none;font-size:17px;padding:0 22px;background:#fff;border:1.5px solid #f2e2a2}
+  body.viewing .cta:hover{transform:none}
+  body.viewing .pvbar{bottom:calc(12vh + 66px)}}
 </style>
 <div id="intro" class="intro" hidden role="dialog" aria-modal="true" aria-label="A Christmas tree for you">
   <div class="icard">
@@ -439,7 +439,7 @@ body.viewing .pvbar{bottom:calc(7vh + 70px);z-index:25}
 <script>
 {
 const $=s=>document.querySelector(s);
-let snowDepth=x=>0,snowFloor=0;
+let snowDepth=x=>0,snowFloor=0,snowZones=[];
 /* screen-wide snowfall, drawn on its own 2D layer */
 {const sc=$('#snow'),sx=sc.getContext('2d'),btn=$('#snowBtn'),dc=$('#drift'),dx=dc.getContext('2d');let W=0,H=0,fl=[],on=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   try{const v=localStorage.getItem('tree-snow');if(v)on=v==='on'}catch(e){}
@@ -447,14 +447,15 @@ let snowDepth=x=>0,snowFloor=0;
   /* the snowbank: a height per 4px column that grows as flakes land and melts away when snow is switched off */
   const BW=4;let hb=new Float32Array(0),shape=new Float32Array(0),maxH=60,floor=12,melting=false;
   const sizeBank=()=>{const n=Math.ceil(W/BW)+2,old=hb;hb=new Float32Array(n);for(let i=0;i<n;i++)hb[i]=old.length?old[Math.min(old.length-1,Math.round(i*old.length/n))]:0;
-    const port=H>W;floor=port?Math.round(H*0.04+60):Math.max(10,Math.min(18,H*0.022));maxH=port?Math.max(floor+30,Math.min(160,H*0.2)):Math.max(34,Math.min(96,H*0.1));snowFloor=floor;shape=new Float32Array(n);const p1=Math.random()*6,p2=Math.random()*6;
+    const port=H>W;floor=port?14:Math.max(10,Math.min(18,H*0.022));maxH=port?Math.max(floor+16,Math.min(40,H*0.045)):Math.max(34,Math.min(96,H*0.1));snowFloor=floor;shape=new Float32Array(n);const p1=Math.random()*6,p2=Math.random()*6;
     for(let i=0;i<n;i++){const u=i/(n-1),e=Math.pow(Math.abs(u-0.5)*2,3);shape[i]=0.62+0.16*Math.sin(u*7.3+p1)+0.09*Math.sin(u*17+p2)+0.32*e}};
+  const zoneNeed=x=>{let n=0;for(const z of snowZones){const d=Math.abs(x-z.x)/z.hw;if(d<2)n=Math.max(n,z.need*(d<1?1:0.5+0.5*Math.cos((d-1)*Math.PI)))}return n};
   const bankAt=x=>{const i=Math.max(0,Math.min(hb.length-1,Math.round(x/BW)));return hb[i]||0};snowDepth=bankAt;
-  const land=(x,r)=>{const c=Math.round(x/BW),low=bankAt(x)<floor,sp=Math.round((7+r*4)*(low?2.6:1)/BW),A=r*r*34;let wsum=0;for(let k=-sp;k<=sp;k++)wsum+=sp+1-Math.abs(k);
-    for(let k=-sp;k<=sp;k++){const i=c+k;if(i<0||i>=hb.length)continue;const cap=floor+(maxH-floor)*Math.min(1,shape[i]),room=hb[i]<floor?6:Math.max(0.12,1-(hb[i]-floor)/Math.max(1,cap-floor));hb[i]=Math.min(cap,hb[i]+A*(sp+1-Math.abs(k))/wsum/BW*room)}};
+  const land=(x,r)=>{const c=Math.round(x/BW),low=bankAt(x)<Math.max(floor,zoneNeed(x)),sp=Math.round((7+r*4)*(low?2.6:1)/BW),A=r*r*34;let wsum=0;for(let k=-sp;k<=sp;k++)wsum+=sp+1-Math.abs(k);
+    for(let k=-sp;k<=sp;k++){const i=c+k;if(i<0||i>=hb.length)continue;const zn=zoneNeed(i*BW),cap=Math.max(zn,floor+(maxH-floor)*Math.min(1,shape[i])),room=hb[i]<Math.max(floor,zn)?6:Math.max(0.12,1-(hb[i]-floor)/Math.max(1,cap-floor));hb[i]=Math.min(cap,hb[i]+A*(sp+1-Math.abs(k))/wsum/BW*room)}};
   const stepBank=dt=>{const n=hb.length;if(!n)return;
     if(melting){let any=false;for(let i=0;i<n;i++){hb[i]=Math.max(0,hb[i]*Math.exp(-dt*1.6)-dt*10);if(hb[i]>0)any=true}if(!any)melting=false}
-    else{const k=Math.min(1,dt*3);let prev=hb[0];for(let i=1;i<n-1;i++){const cur=hb[i];hb[i]+=k*0.25*(prev+hb[i+1]-2*cur);prev=cur}}};
+    else{const k=Math.min(1,dt*5);let prev=hb[0];for(let i=1;i<n-1;i++){const cur=hb[i];hb[i]+=k*0.25*(prev+hb[i+1]-2*cur);prev=cur}}};
   const drawBank=()=>{dx.clearRect(0,0,W,H);const n=hb.length;let top=0;for(let i=0;i<n;i++)if(hb[i]>top)top=hb[i];if(top<0.3)return;
     const y=i=>H-hb[i]+1;dx.beginPath();dx.moveTo(-BW,H+2);dx.lineTo(-BW,y(0));for(let i=0;i<n;i++){const xm=i*BW,xn=(i+1)*BW;dx.quadraticCurveTo(xm,y(i),(xm+xn)/2,(y(i)+y(Math.min(n-1,i+1)))/2)}
     dx.lineTo(W+BW,H+2);dx.closePath();
@@ -484,18 +485,13 @@ let snowDepth=x=>0,snowFloor=0;
   const SY=0.58,ease=p=>p<.5?2*p*p:1-2*(1-p)*(1-p),f1=v=>v.toFixed(1),spots=el('g',{},sv),prints=el('g',{},sv),fps=[];
   const KIDS=[{side:-1,coat:'#ff6f9a',coatD:'#e0507c',hat:'#9d8ff2',hatD:'#8576e6',scarf:'#b9aaf8',girl:true,delay:2.5},
               {side:1,coat:'#cbbdf1',coatD:'#a996de',hat:'#d8462b',hatD:'#b8361e',scarf:'#d8462b',girl:false,delay:4.8}];
-  /* a soft, uneven patch of snow under each angel */
-  const blob=()=>{const n=14,P=[];for(let i=0;i<n;i++){const a=i/n*6.2832,r=0.88+Math.random()*0.2;P.push([Math.sin(a)*96*r,-64-Math.cos(a)*88*r])}
-    let d=`M${f1((P[n-1][0]+P[0][0])/2)} ${f1((P[n-1][1]+P[0][1])/2)}`;
-    for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];d+=`Q${f1(p[0])} ${f1(p[1])} ${f1((p[0]+q[0])/2)} ${f1((p[1]+q[1])/2)}`}return d+'Z'};
   /* the dent the angel leaves: body, head, and fans swept by the arms and legs */
   const sec=(cx,cy,R,a0,a1,s)=>{const P=a=>{const r=a*Math.PI/180;return f1(cx+s*R*Math.sin(r))+' '+f1(cy+R*Math.cos(r))};return`M${cx} ${cy}L${P(a0)}A${R} ${R} 0 0 ${s<0?1:0} ${P(a1)}Z`};
   const impD=k=>{let d='M-25 -100Q-28 -50 -14 -48H14Q28 -50 25 -100Q0 -113 -25 -100ZM-19 -117a19 19 0 1 0 38 0a19 19 0 1 0 -38 0ZM-11 -60h22v60h-22z';
     for(const s of[-1,1])d+=sec(s*17,-93,51,Math.max(0,Math.round(k.mn)-8),Math.round(k.mx)+7,s)+sec(s*8,-58,61,0,Math.round(k.ml)+5,s);return d};
   for(const k of KIDS){
     k.spot=el('g',{opacity:0},spots);
-    el('path',{d:blob(),fill:'#f6f9fe',stroke:'rgba(120,155,210,.3)','stroke-width':2.5},k.spot);
-    k.rim=el('path',{fill:'#fff',stroke:'#fff','stroke-width':9,'stroke-linejoin':'round'},k.spot);k.dent=el('path',{fill:'#d2e3f5'},k.spot);
+    k.rim=el('path',{fill:'#fff',stroke:'#fff','stroke-width':7,'stroke-linejoin':'round'},k.spot);k.dent=el('path',{fill:'#cfe0f3'},k.spot);
   }
   for(const k of KIDS){
     k.g=el('g',{class:'kid',display:'none'},sv);
@@ -526,9 +522,9 @@ let snowDepth=x=>0,snowFloor=0;
   }
   /* each child picks a free spot near the tree, clear of the buttons and text along the bottom */
   let planT=0;
-  const plan=(W,H,sc,port)=>{const hw=74*sc,obs=[],taken=[];
+  const plan=(W,H,sc,port,need)=>{const hw=74*sc,obs=[],taken=[];
     for(const q of['.tools','.cta','.lay .m','.pvbar']){const e=$(q);if(!e)continue;const rc=e.getBoundingClientRect();if(rc.width<2||rc.height<2)continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.opacity==='0')continue;obs.push(rc)}
-    for(const k of KIDS){const want=W/2+k.side*(port?W*0.37:Math.max(250,W*0.19)),top=H-Math.max(snowFloor,snowDepth(want))-40-145*sc,
+    for(const k of KIDS){const want=W/2+k.side*(port?W*0.38:Math.max(250,W*0.19)),top=H-Math.max(need,snowDepth(want))-10,
         blocks=obs.filter(o=>o.bottom>top&&o.top<H).map(o=>[o.left-10,o.right+10]),cands=[want];
       for(const o of blocks.concat(taken))cands.push(o[0]-hw,o[1]+hw);
       let best=want,bd=1e9;
@@ -539,13 +535,13 @@ let snowDepth=x=>0,snowFloor=0;
   const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(0.05,(now-last)/1000);last=now;
     const b=document.body,show=!b.classList.contains('editing')&&!b.classList.contains('room')&&(!introE||introE.hidden);
     sv.style.display=show?'':'none';if(!show)return;
-    const W=innerWidth,H=innerHeight,port=H>W,sc=port?Math.min(0.8,Math.max(0.5,W/390*0.58)):Math.min(1.15,Math.max(0.62,H/900*0.95)),
-      gyAt=x=>H-snowDepth(x)+3*sc,on=snowB.getAttribute('aria-pressed')==='true',sp=port?60:95;
-    planT-=dt;if(planT<=0||!KIDS[0].tx){planT=0.5;plan(W,H,sc,port)}
+    const W=innerWidth,H=innerHeight,port=H>W,sc=port?Math.min(0.7,Math.max(0.46,W/390*0.5)):Math.min(1.15,Math.max(0.62,H/900*0.95)),
+      ext=143*SY*sc,need=ext+14,gyAt=x=>H-snowDepth(x)+3*sc,on=snowB.getAttribute('aria-pressed')==='true',sp=port?60:95;
+    planT-=dt;if(planT<=0||!KIDS[0].tx){planT=0.5;plan(W,H,sc,port,need);snowZones=KIDS.map(k=>({x:k.tx,hw:74*sc,need}))}
     for(const k of KIDS){const s=k.side,tx=k.tx,off=s<0?-80*sc:W+80*sc,lr=-s*8;
       if(k.paused&&k.until&&now>k.until){k.paused=false;k.until=0}
       const d=k.paused?0:dt;k.t+=d;let walking=false;
-      if(k.st==='wait'){if(on&&k.t>k.delay&&snowDepth(tx)>=snowFloor*0.85){k.st='walk';k.x=off;k.t=0;k.gy=gyAt(off)}}
+      if(k.st==='wait'){if(on&&k.t>k.delay&&snowDepth(tx)>=need*0.9){k.st='walk';k.x=off;k.t=0;k.gy=gyAt(off)}}
       else if(k.st==='gone'){if(on){k.st='wait';k.t=0}}
       else if(k.st==='walk'){if(!on)k.st='leave';else{const dx=tx-k.x;if(Math.abs(dx)<1){k.st='flop';k.t=0;k.mn=999;k.mx=0;k.ml=0}else{k.dir=Math.sign(dx);const m=Math.min(Math.abs(dx),sp*d);k.x+=k.dir*m;walking=m>0}}
         k.aA+=(12-k.aA)*Math.min(1,dt*8);k.aL*=1-Math.min(1,dt*8);k.sy+=(1-k.sy)*Math.min(1,dt*8)}
@@ -556,7 +552,8 @@ let snowDepth=x=>0,snowFloor=0;
       else if(k.st==='leave'){if(on)k.st='walk';else{k.dir=s;k.x+=s*sp*1.15*d;walking=d>0;if(s<0?k.x<off:k.x>off){k.st='gone';k.t=0}}}
       if(k.st==='leave'||k.st==='gone'||k.st==='wait')k.po=Math.max(0,k.po-dt/3);
       if(k.st==='flop'||k.st==='angel'||k.st==='getup')k.x=tx;
-      k.gy+=(gyAt(k.x)-k.gy)*Math.min(1,dt*6);if(k.st==='flop'||k.st==='angel')k.sgy=k.gy;
+      const lying=k.st==='flop'||k.st==='angel'||k.st==='getup',lieP=k.st==='getup'?1-Math.min(1,k.t/0.6):k.st==='flop'?Math.min(1,k.t/0.7):k.st==='angel'?1:0;
+      k.gy+=(gyAt(k.x)+(lying?(ext+6)*ease(lieP):0)-k.gy)*Math.min(1,dt*6);if(k.st==='flop'||k.st==='angel')k.sgy=gyAt(tx)+ext+6;
       if(walking){k.ph+=d*9;const st=Math.floor(k.ph/Math.PI);if(st!==k.step){k.step=st;if(on&&fps.length<40)fps.push({a:0,e:el('ellipse',{cx:f1(k.x+(st%2?8:-8)*sc),cy:f1(k.gy-1),rx:f1(5.5*sc),ry:f1(2.3*sc),fill:'#c3d7ef'},prints)})}}
       k.wa+=((walking?1:0)-k.wa)*Math.min(1,dt*10);
       /* the patch and dent stay where the angel was made */
@@ -1527,7 +1524,7 @@ bVid.addEventListener('click',async()=>{
     g.textAlign='right';const xr=port?W*0.94:W*0.89;let yr=(port?H*0.37:H*0.31)+bs;
     if(D.msg||D.to||D.from){g.font=`300 ${bs}px "Work Sans", sans-serif`;g.fillText(D.from?'With love,':'With love',xr,yr);if(D.from){g.font=`italic 700 ${bs}px "Work Sans", sans-serif`;g.fillText(D.from,xr,yr+bs*1.35)}}
     else{g.font=`300 ${bs}px "Work Sans", sans-serif`;g.fillText('make it yours and share it with',xr,yr);g.font=`italic 700 ${bs}px "Work Sans", sans-serif`;g.fillText('someone special',xr,yr+bs*1.35)}};
-  recDraw=()=>{g.fillStyle='#296ed4';g.fillRect(0,0,W,H);if(pat){g.fillStyle=pat;g.fillRect(0,0,W,H)}ttl();g.drawImage(driftC,0,0,W,H);g.drawImage(src,0,0,W,H);g.drawImage(snowC,0,0,W,H);txt()};
+  recDraw=()=>{g.fillStyle='#296ed4';g.fillRect(0,0,W,H);if(pat){g.fillStyle=pat;g.fillRect(0,0,W,H)}ttl();g.drawImage(src,0,0,W,H);g.drawImage(driftC,0,0,W,H);g.drawImage(snowC,0,0,W,H);txt()};
   recDraw();
   document.body.classList.add('rec');resize();
   const ov=$('#recov'),bar=$('#recBar');ov.hidden=false;bar.style.width='0%';
