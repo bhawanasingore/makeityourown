@@ -477,7 +477,7 @@ const FEELS={
 let FE=FEELS.real;
 
 /* ---- each branch is a spring that pivots from the trunk; the GPU reads every branch's bend from a small texture ---- */
-const U={uReveal:{value:1},uStyle:{value:0},uTime:{value:0},uBr:{value:null},uBrN:{value:1},uFlF:{value:13},uFlA:{value:0.016},uHand:{value:new T.Vector3(0,-50,0)},uHandOn:{value:0},uPx:{value:400},uMode:{value:2}};
+const U={uReveal:{value:1},uStyle:{value:0},uPal:{value:0},uTime:{value:0},uBr:{value:null},uBrN:{value:1},uFlF:{value:13},uFlA:{value:0.016},uHand:{value:new T.Vector3(0,-50,0)},uHandOn:{value:0},uPx:{value:400},uMode:{value:2}};
 const BEND=`uniform float uTime,uBrN,uFlF,uFlA;uniform sampler2D uBr;
 float hsh(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 vec3 brOff(float bi,float bs,float r){vec4 b=texture2D(uBr,vec2((bi+0.5)/uBrN,0.5));float p=bs*bs*(1.5-0.5*bs);
@@ -606,22 +606,22 @@ const nearBr=(p,n)=>BR.map((b,i)=>({i,d:b.tip.distanceTo(p)})).sort((x,z)=>x.d-z
   for(let v=0;v<cnt;v++){v3.fromBufferAttribute(pa,v);const nb=nearBr(v3,2);b0[v]=nb[0].i;b1[v]=nb[1].i;w[v]=nb[0].d/(nb[0].d+nb[1].d+1e-6)}
   g.setAttribute('aB0',new T.BufferAttribute(b0,1));g.setAttribute('aB1',new T.BufferAttribute(b1,1));g.setAttribute('aW',new T.BufferAttribute(w,1));g.setAttribute('aBs',new T.BufferAttribute(bs,1));
   cordMesh=new T.Mesh(g,patch(new T.MeshStandardMaterial({color:'#1d3a2b',roughness:0.55,metalness:0.1}),'ribbon'));tree.add(cordMesh)}
-const lP=[],lR=[],lC=[],lC2=[],lB=[],lS=[],warm=['#fff1c4','#ffd977','#ffe9a8'],multi=['#e0202f','#fff0cc','#2fa463'];
+const lP=[],lR=[],lC=[],lC2=[],lB=[],lS=[],warm=['#fff1c4','#ffd977','#ffe9a8'],multi=['#e0202f','#fff0cc','#2fa463'],rainbow=['#8e62c4','#e3262b','#f7d12c','#7dcb4f','#f7812a','#3da6d9'],lC3=[];
 const sRGB=h=>col.set(h).convertLinearToSRGB();
 for(let i=0,N=78;i<N;i++){const p=cordCurve.getPointAt((i+0.5)/N),out=new T.Vector3(p.x,0,p.z).normalize();p.addScaledVector(out,0.035);p.y+=0.025;
   lP.push(p.x,p.y,p.z);lR.push(Math.random());const nb=nearBr(p,1)[0];lB.push(nb.i);lS.push(0.95);
-  sRGB(warm[i%3]);lC.push(col.r,col.g,col.b);sRGB(multi[i%3]);lC2.push(col.r,col.g,col.b)}
+  sRGB(warm[i%3]);lC.push(col.r,col.g,col.b);sRGB(multi[i%3]);lC2.push(col.r,col.g,col.b);sRGB(rainbow[i%6]);lC3.push(col.r,col.g,col.b)}
 const geo=a=>{const g=new T.BufferGeometry();for(const k in a)g.setAttribute(k,new T.Float32BufferAttribute(a[k][0],a[k][1]));return g};
 /* lights in three styles: fairy lights, big old-fashioned bulbs, or candles. uReveal switches them on one by one, bottom to top */
 const lO=lR.map((_,i)=>i/(lR.length-1)),lU=lR.map((r,i)=>(i%2===0)!==(r>0.78)?1:-1);
 const BULB_VS=`${BEND}
-  uniform float uPx,uMode,uHandOn,uReveal,uStyle;uniform vec3 uHand;attribute float aO;attribute float aUp;attribute float aR;attribute float aBi;attribute float aBs;attribute vec3 aC;attribute vec3 aC2;varying vec3 vC;varying float vR;varying float vS;varying float vUp;
+  uniform float uPx,uMode,uHandOn,uReveal,uStyle,uPal;uniform vec3 uHand;attribute vec3 aC3;attribute float aO;attribute float aUp;attribute float aR;attribute float aBi;attribute float aBs;attribute vec3 aC;attribute vec3 aC2;varying vec3 vC;varying float vR;varying float vS;varying float vUp;
   void main(){vec4 w=modelMatrix*vec4(position,1.0);float f=(1.0-smoothstep(0.0,1.2,length(w.xyz-uHand)))*uHandOn;w.xyz+=brOff(aBi,aBs,aR)+breeze(w.xyz);if(uStyle>1.5)w.y+=0.1;
   vec4 mv=viewMatrix*w;gl_Position=projectionMatrix*mv;
   float on=clamp(uMode,0.0,1.0),m1=clamp(uMode-1.0,0.0,1.0),m2=clamp(uMode-2.0,0.0,1.0);
   float tw=0.93+0.07*sin(uTime*(1.5+aR*3.0)+aR*40.0),ch=0.55+0.45*step(0.5,fract(uTime*1.6-position.y*0.6-aR*0.3));
   float rv=smoothstep(aO-0.05,aO,uReveal);
-  vC=mix(aC,aC2,m1)*mix(tw,ch,m2)*mix(0.42,1.0,on)*(1.0+f*0.15)*mix(0.1,1.0,rv);vR=aR;vS=uStyle;vUp=aUp;
+  vC=mix(aC,mix(aC2,aC3,uPal),m1)*mix(tw,ch,m2)*mix(0.42,1.0,on)*(1.0+f*0.15)*mix(0.1,1.0,rv);vR=aR;vS=uStyle;vUp=aUp;
   if(uStyle>1.5){float fl=0.8+0.2*sin(uTime*(8.0+aR*6.0)+aR*60.0)*sin(uTime*(4.7+aR*3.0)+aR*20.0);vC=vec3(1.0,0.72,0.32)*fl*mix(0.25,1.25,on)*mix(0.1,1.0,rv);}
   gl_PointSize=(0.155+f*0.03)*(uStyle>1.5?1.2:uStyle>0.5?1.6:1.75)*projectionMatrix[1][1]*uPx/-mv.z;
   if(uStyle>1.5&&mod(floor(aO*77.0+0.5),2.0)>0.5)gl_PointSize=0.0;
@@ -641,7 +641,7 @@ const BULB_FS=`varying vec3 vC;varying float vR;varying float vS;varying float v
   vec3 c=vC*(0.62+0.5*(1.0-ax*ax))+core*0.5*(vec3(1.0)+vC)*0.5;
   float hl=smoothstep(0.3,0.0,abs(r.x/w+0.45))*smoothstep(0.12,0.4,t)*smoothstep(0.86,0.55,t);
   gl_FragColor=vec4(c+hl*0.3,1.0);}`;
-const bulbGeo=geo({position:[lP,3],aO:[lO,1],aUp:[lU,1],aR:[lR,1],aC:[lC,3],aC2:[lC2,3],aBi:[lB,1],aBs:[lS,1]});
+const bulbGeo=geo({position:[lP,3],aO:[lO,1],aUp:[lU,1],aC3:[lC3,3],aR:[lR,1],aC:[lC,3],aC2:[lC2,3],aBi:[lB,1],aBs:[lS,1]});
 const bulbs=new T.Points(bulbGeo,new T.ShaderMaterial({uniforms:U,vertexShader:BULB_VS,fragmentShader:BULB_FS}));
 bulbs.frustumCulled=false;tree.add(bulbs);
 const bulbGlow=new T.Points(bulbGeo,new T.ShaderMaterial({uniforms:U,defines:{GLOW:''},vertexShader:BULB_VS,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -806,7 +806,7 @@ modeBtn.addEventListener('click',cycle);
 let lightsHidden=false;const cordBtn=$('#cordBtn');
 let lightStyle=0;
 function applyLightVis(){bulbs.visible=!lightsHidden;bulbGlow.visible=!lightsHidden;cordMesh.visible=!lightsHidden&&lightStyle!==2;candleBodies.visible=!lightsHidden&&lightStyle===2}
-function setLightStyle(v){lightStyle=v;U.uStyle.value=v;applyLightVis()}
+function setLightStyle(v){lightStyle=v;U.uStyle.value=v===3?0:v;U.uPal.value=v===3?1:0;applyLightVis()}
 function setLights(h,save){lightsHidden=!!h;applyLightVis();tip(cordBtn,lightsHidden?'String lights: hidden':'String lights: on');cordBtn.setAttribute('aria-pressed',!lightsHidden);if(save)saveDraft()}
 cordBtn.addEventListener('click',()=>setLights(!lightsHidden,true));
 $('#rst').addEventListener('click',()=>{camera.position.copy(HOME);controls.target.set(0,3.62,0);controls.autoRotate=!reduce;lastT=-10});
@@ -1157,7 +1157,7 @@ const design=()=>{const d={v:1,t:D.to,f:D.from,m:D.msg,l:lightsHidden?1:0};if(WA
   if(customLayout)d.x=orn.map(o=>[hooksAll.indexOf(o.hook),o.c,o.k,o.note]);else d.o=orn.map((o,i)=>[i,o.c,o.k,o.note]).filter(([i,c,k,n])=>c!==orn[i].c0||k>=0||n);return d};
 function applyDesign(d,keepPhotos){
   d=d||{};setLights(d.l===1);D.to=String(d.t||'').slice(0,30);D.from=String(d.f||'').slice(0,30);D.msg=String(d.m||'').slice(0,160);
-  setScene(Number.isInteger(d.w)&&d.w>=-1&&d.w<PATS.length?d.w:-1,d.r===1);setLightStyle([1,2].includes(d.ls)?d.ls:0);
+  setScene(Number.isInteger(d.w)&&d.w>=-1&&d.w<PATS.length?d.w:-1,d.r===1);setLightStyle([1,2,3].includes(d.ls)?d.ls:0);
   const cl=v=>Math.min(COLS.length-1,Math.max(0,v|0)),kept=keepPhotos?orn.map(o=>o.photo):[];
   if(Array.isArray(d.x)){const seen=new Set(),list=[];for(const e of d.x.slice(0,40)){const h=e[0]|0;if(h<0||h>=hooksAll.length||seen.has(h))continue;seen.add(h);
       list.push({h,c:cl(e[1]),k:Math.min(ICONS.length-1,Math.max(-1,e[2]|0)),note:String(e[3]||'').slice(0,60),photo:kept[list.length]||null})}setLayout(list)}
@@ -1547,7 +1547,7 @@ function renderKinds(){
 $('#dcKinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(dcKinds.has(k)){if(dcKinds.size>1)dcKinds.delete(k)}else dcKinds.add(k);renderKinds()});
 $('#dcPhLook').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;dcPhotoLook=+b.dataset.i;
   orn.forEach(o=>{if(o.photo&&dcPhotos.includes(o.photo)){o.c=dcPhotoLook;applyOrn(o)}});saveDraft();renderKinds()});
-const LIGHTS=[[0,'Fairy lights','Red, green and warm white bulbs on a green cord'],[2,'Candles','Gently flickering, the old European way']];
+const LIGHTS=[[0,'Fairy lights','Red, green and warm white bulbs on a green cord'],[3,'Multicolour','Purple, red, yellow, green, orange and blue bulbs'],[2,'Candles','Gently flickering, the old European way']];
 function renderSetting(){
   $('#dcWalls').innerHTML=`<button type="button" data-w="-1" aria-label="Royal blue" title="Royal blue" aria-pressed="${WALL===-1}" style="background:#296ed4"></button>`+
     PATS.map((P,i)=>`<button type="button" data-w="${i}" aria-label="${P[0]}" title="${P[0]}" aria-pressed="${WALL===i}" style="background:url(${patURL(i)}) 0 0/70px"></button>`).join('');
