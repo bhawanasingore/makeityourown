@@ -179,6 +179,11 @@ body.editing .lay,body.editing .cta,body.editing .ttl{display:none}
     <p class="fine">Makes a private link to your tree, with your photos inside the baubles. Only people with the link can open it, and it's deleted after 30 days.</p>
     <p class="fine" id="vidNote">Or save a short video of your tree to send.</p>
   </div>
+  <div class="eds">
+    <h3>Start over</h3>
+    <p class="hint">Puts back the original tree and clears your wish, colours and photos.</p>
+    <div class="row"><button class="btn2" type="button" data-reset>Start over</button></div>
+  </div>
 </aside>
 <div id="note" class="note" hidden role="dialog" aria-modal="true" aria-label="Memory"><div class="nc"><canvas id="noteImg" width="512" height="512"></canvas><p id="noteTxt"></p><button class="btn2" id="noteClose" type="button">Close</button></div></div>
 <div id="recov" class="recov" hidden><div class="rc">Recording your video<div class="bar2"><i id="recBar"></i></div></div></div>
@@ -244,7 +249,7 @@ body.flow-tap.editing .lay .l,body.flow-tap.editing .lay .r{pointer-events:auto;
   <button class="x tapx" id="tapX" type="button" aria-label="Done decorating">&times;</button>
   <div class="tapbar">
     <p class="taph">Tap a bauble to decorate it. Tap your message to write it.</p>
-    <div class="tapbtns"><label class="btn2" for="tapFiles">Add photos</label><input id="tapFiles" class="vh" type="file" accept="image/*" multiple><button class="btnP" id="tapSend" type="button">Preview and send</button></div>
+    <div class="tapbtns"><label class="btn2" for="tapFiles">Add photos</label><input id="tapFiles" class="vh" type="file" accept="image/*" multiple><button class="btnP" id="tapSend" type="button">Preview and send</button><button class="btn2" type="button" data-reset>Start over</button></div>
   </div>
 </div>
 <div id="card" class="card" hidden role="dialog" aria-label="Decorate this bauble">
@@ -262,7 +267,7 @@ body.flow-tap.editing .lay .l,body.flow-tap.editing .lay .r{pointer-events:auto;
   <button class="btnP" id="wishOk" type="button">Done</button>
 </div>
 <aside id="pf" class="ed pf" aria-label="Make it yours" hidden>
-  <div class="edh"><p class="pfs" id="pfStep">Step 1 of 3</p><button class="x" id="pfX" type="button" aria-label="Close">&times;</button></div>
+  <div class="edh"><p class="pfs" id="pfStep">Step 1 of 3</p><span class="edhr"><button class="lnk" type="button" data-reset>Start over</button><button class="x" id="pfX" type="button" aria-label="Close">&times;</button></span></div>
   <section><h2>Start with your photos</h2><p class="hint">Pick a few photos from your gallery. Each one goes inside a bauble.</p>
     <div class="row"><label class="btnP" for="pfFiles">Choose photos</label><input id="pfFiles" class="vh" type="file" accept="image/*" multiple></div>
     <p class="fine" id="pfCount"></p></section>
@@ -291,7 +296,12 @@ body.room .ttl{z-index:1}
 /* decorate your own */
 .dctop{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:6px;background:rgba(255,255,255,.96);padding:6px;border-radius:999px;box-shadow:0 6px 20px rgba(10,30,70,.3)}
 .dctop[hidden],.tray[hidden],.ghost[hidden]{display:none}
-.dctop .btn2,.dctop .btnP{min-height:42px;padding:0 14px;font-size:14px}
+.dctop{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px)}
+.dctop .btn2,.dctop .btnP{min-height:42px;padding:0 12px;font-size:14px}
+@media (max-width:430px){.dctop{border-radius:22px;gap:4px}.dctop .btn2,.dctop .btnP{padding:0 10px;font-size:13px}}
+.edhr{display:flex;align-items:center;gap:2px}
+.lnk{min-height:44px;padding:0 10px;border:0;background:none;color:#2f6fe0;font:600 14px "Work Sans",system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lnk:focus-visible{outline:2px solid #13294f;outline-offset:2px;border-radius:8px}
 body.testflow .dctop{top:66px}
 .tray{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(rgba(10,25,70,0),rgba(10,25,70,.6) 34%);padding:22px 0 max(14px,env(safe-area-inset-bottom))}
 .trayh{margin:0 16px 8px;color:#fff;font:600 15px/1.3 "Work Sans",system-ui,sans-serif;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.45)}
@@ -315,7 +325,7 @@ body.cardopen .tray{display:none}
 .tgl input{width:24px;height:24px;grid-row:span 2;accent-color:#2f6fe0;margin:0}.tgl span{font-weight:600}.tgl small{color:#5a6f95;font-size:13px}
 </style>
 <aside id="dc" class="ed pf dc" aria-label="Decorate your own tree" hidden>
-  <div class="edh"><p class="pfs" id="dcStep">Step 1 of 5</p><button class="x" id="dcX" type="button" aria-label="Close">&times;</button></div>
+  <div class="edh"><p class="pfs" id="dcStep">Step 1 of 5</p><span class="edhr"><button class="lnk" type="button" data-reset>Start over</button><button class="x" id="dcX" type="button" aria-label="Close">&times;</button></span></div>
   <section><h2>Start with your photos</h2><p class="hint">Pick a few photos. Each one goes inside an ornament that you hang on the tree yourself.</p>
     <div class="row"><label class="btnP" for="dcFiles">Choose photos</label><input id="dcFiles" class="vh" type="file" accept="image/*" multiple></div>
     <div class="thumbs" id="dcThumbs"></div><p class="fine" id="dcCount"></p></section>
@@ -332,7 +342,7 @@ body.cardopen .tray{display:none}
   <div class="row pfnav"><button class="btn2" id="dcBack" type="button">Back</button><button class="btnP" id="dcNext" type="button">Next</button></div>
 </aside>
 <div id="dcTop" class="dctop" hidden role="toolbar" aria-label="Decorating">
-  <button class="btn2" id="dcPrev" type="button">Back</button><button class="btn2" id="dcUndo" type="button" disabled>Undo</button><button class="btn2" id="dcFill" type="button">Fill for me</button><button class="btnP" id="dcDone" type="button">Next</button>
+  <button class="btn2" id="dcPrev" type="button">Back</button><button class="btn2" id="dcUndo" type="button" disabled>Undo</button><button class="btn2" id="dcClear" type="button">Clear</button><button class="btn2" id="dcFill" type="button">Fill for me</button><button class="btnP" id="dcDone" type="button">Next</button>
 </div>
 <div id="tray" class="tray" hidden><p class="trayh" id="trayH"></p><div class="trayr" id="trayR"></div></div>
 <div id="ghost" class="ghost" hidden></div>
@@ -1562,6 +1572,18 @@ $('#dcFill').addEventListener('click',()=>{
   snapshot();for(const p of left){const h=bestFreeHook(true)||bestFreeHook(false);if(!h)break;placeItem(h,{c:dcPhotoLook,photo:p},true)}
   while(orn.length<want){const h=bestFreeHook(false);if(!h)break;placeItem(h,{c:kinds[(Math.random()*kinds.length)|0]},true)}
   saveDraft();renderTray()});
+
+/* start over: back to the original tree, with no wish, colours or photos. A second tap confirms */
+$('#dcClear').addEventListener('click',()=>{if(!orn.length)return;snapshot();setLayout([]);saveDraft();renderTray();toastFor('All ornaments taken off. Undo brings them back.',2600)});
+function resetAll(){
+  if(sel&&!cardEl.hidden)closeCard();
+  applyDesign({});dcPhotos=[];undoStack=[];dcUndo.disabled=true;dcStep=0;pfN=0;pfTheme=-1;lastUrl='';lastFp='';
+  try{localStorage.removeItem('tree-design')}catch(e){}saveDraft();
+  sel=null;refreshForm();if(mode==='edit')setMode('edit');
+  emit(star.getWorldPosition(tmpV),40,1);bell(784,0.4);toastFor('Started over with the original tree.',2600)}
+document.querySelectorAll('[data-reset]').forEach(b=>{const label=b.textContent;let tm=0;
+  b.addEventListener('click',()=>{if(b.dataset.armed){clearTimeout(tm);delete b.dataset.armed;b.textContent=label;resetAll();return}
+    b.dataset.armed='1';b.textContent='Tap again to start over';tm=setTimeout(()=>{delete b.dataset.armed;b.textContent=label},3500)})});
 
 /* share: the tree and its photos are locked (encrypted) on this device, saved on the site for 30 days,
    and opened with a private link whose key never reaches the server. People see a preview first, then send. */
