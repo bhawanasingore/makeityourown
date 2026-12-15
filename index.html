@@ -12,17 +12,17 @@
 <meta name="claude:search" content="A Merry Christmas page on grainy denim-blue paper with an interactive 3D Christmas tree. Make it yours: write a wish, switch the string lights and snow on or off, recolour baubles in classic, glass, candy-stripe, glitter or lacquered finishes, give them little pictures, memory notes or your own photos sealed inside the glass, pick a wallpaper or a cozy room, old-fashioned bulbs or candles, drag ornaments onto the branches, then preview it and share a private link that opens the live tree with the photos inside, or save a video. Pinch to zoom on phones. A personal holiday card maker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Work+Sans:ital,wght@0,300;0,600;1,700&family=DM+Mono:wght@400;500&family=Caveat:wght@500;700&family=Limelight&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Work+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: cheerful and hand-made, like a riso-printed holiday zine cover.
    IDEA: a cobalt poster with string lights doodled across it, and a real tree standing on it.
    PICTURE: the live 3D tree wrapped in a black cord of flat, chalky bulbs, snow falling over grainy denim-blue paper.
-   COLOUR and TYPE: grainy denim-blue paper, white type, black cord, coral, mint, yellow, lilac and royal-blue bulbs. Fraunces (heavy, soft) and DM Mono.
+   COLOUR and TYPE: grainy denim-blue paper, white type, black cord, coral, mint, yellow, lilac and royal-blue bulbs. Limelight for "Merry Christmas", Work Sans for everything else.
    LAYOUT: centred poster: title across the top, tree standing in the middle with its star over the title, short lines of text left and right, white call to action bottom centre, round icon controls bottom left. */
 :root{color-scheme:dark;--bg:#3a73e6;--ink:#ffffff;--mute:#e6eeff;--gold:#f7ec3a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#296ed4;color:var(--ink);font:15px/1.55 "DM Mono",ui-monospace,monospace;overflow:hidden}
+body{margin:0;background:#296ed4;color:var(--ink);font:15px/1.55 "Work Sans",system-ui,sans-serif;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -35,7 +35,7 @@ body{margin:0;background:#296ed4;color:var(--ink);font:15px/1.55 "DM Mono",ui-mo
 #kids{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}#kids .hit{pointer-events:all}
 body.editing #kids,body.room #kids{display:none}
 .lay{position:fixed;inset:0;pointer-events:none;font:300 clamp(16px,1.75vw,30px)/1.34 "Work Sans",system-ui,sans-serif;letter-spacing:.04em;color:#fff}
-.ttl{position:fixed;pointer-events:none;left:0;right:0;top:9vh;margin:0;text-align:center;font:400 clamp(48px,8.4vw,172px)/.95 "Bowlby One",Impact,sans-serif;letter-spacing:-.01em;color:#efe3d9;white-space:nowrap}
+.ttl{position:fixed;pointer-events:none;left:0;right:0;top:9vh;margin:0;text-align:center;font:400 clamp(46px,8vw,164px)/1 Limelight,Georgia,serif;letter-spacing:0;color:#efe3d9;white-space:nowrap}
 .lay p{position:absolute;margin:0;max-width:17em}
 .lay .l{left:9.5vw;top:27vh}
 .lay .r{right:11vw;top:31vh;text-align:right;max-width:15em}
@@ -67,6 +67,13 @@ body.editing #kids,body.room #kids{display:none}
 @media (max-width:430px){.ic{width:44px;height:44px}.ic svg{width:22px;height:22px}.tools{gap:8px}}
 @media (max-aspect-ratio:1/1){.tools{bottom:12vh;gap:20px}.ic{width:50px;height:50px}.ic svg{width:24px;height:24px}#cordBtn,#feel,#motBtn{display:none!important}.cta{bottom:calc(12vh + 72px)}.pvbar{bottom:calc(12vh + 66px)}}
 @media (hover:none),(max-width:820px){.touch{display:inline}.mouse{display:none}}
+button,input,select,textarea{font-family:"Work Sans",system-ui,sans-serif}
+/* on phones every button is 48px tall */
+@media (max-aspect-ratio:1/1),(max-width:700px){
+  html .btn2,html .btnP,html .lnk,html .lsnd,html .lbtn,html .openhint,html .cta,html .bar button,html .tabs button,html .dctop .btn2,html .dctop .btnP{height:48px;min-height:48px;box-sizing:border-box;padding-top:0;padding-bottom:0;display:inline-flex;align-items:center;justify-content:center}
+  html body:not(.viewing) .cta{font-size:19px;line-height:1}
+  html .x{width:48px;height:48px}
+  html .ic{width:48px;height:48px}html .ic svg{width:24px;height:24px}}
 </style>
 <div class="paper" id="paper"></div>
 <h1 class="ttl">Merry Christmas</h1>
@@ -86,21 +93,21 @@ body.editing #kids,body.room #kids{display:none}
 
 <style>
 .bar{position:fixed;left:0;bottom:0;max-width:min(62vw,720px);display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;padding-left:6.4vw !important;padding:18px max(4vw,14px) max(18px,env(safe-area-inset-bottom))}
-.bar button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.75);background:rgba(28,70,200,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--ink);font:500 13px/1 "DM Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;transition:background .2s,border-color .2s}
+.bar button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.75);background:rgba(28,70,200,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--ink);font:500 13px/1 "Work Sans",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;transition:background .2s,border-color .2s}
 .bar button:hover{background:rgba(20,50,170,.6);border-color:#fff}
 .bar button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .bar button[aria-pressed=true]{background:#fff;color:#1d47c9;border-color:#fff}
 .bar .seg{display:inline-flex;gap:2px;padding:2px;border-radius:999px;border:1.5px solid rgba(255,255,255,.75);background:rgba(28,70,200,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .bar .seg button{min-height:40px;border:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 .bar .seg button[aria-pressed=true]{background:#fff;color:#1d47c9}
-#toast{position:fixed;left:50%;bottom:calc(7vh + 76px);transform:translate(-50%,8px);padding:10px 16px;border-radius:999px;background:#fff;color:#1d47c9;font:500 13px/1 "DM Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#toast{position:fixed;left:50%;bottom:calc(7vh + 76px);transform:translate(-50%,8px);padding:10px 16px;border-radius:999px;background:#fff;color:#1d47c9;font:500 13px/1 "Work Sans",system-ui,sans-serif;letter-spacing:0;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (max-aspect-ratio:1/1){#toast{bottom:calc(5vh + 140px);font-size:13px}}
 .lay strong{font-weight:600}
 .ed{position:fixed;top:16px;right:16px;bottom:16px;width:min(380px,calc(100vw - 32px));overflow:auto;background:#fff;color:#1d3a6b;border-radius:22px;padding:18px 20px 22px;font:400 15px/1.45 "Work Sans",system-ui,sans-serif;box-shadow:0 12px 40px rgba(10,30,70,.35);z-index:5}
 .ed[hidden],.note[hidden],.recov[hidden],.pvbar[hidden]{display:none}
 .edh{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.edh h2{margin:0;font:400 24px/1 "Bowlby One",Impact,sans-serif;color:#2f6fe0}
+.edh h2{margin:0;font:700 22px/1.1 "Work Sans",system-ui,sans-serif;color:#2f6fe0}
 .x{width:44px;height:44px;border-radius:50%;border:0;background:#eef3fb;color:#1d3a6b;font-size:24px;line-height:1;cursor:pointer}
 .eds{padding:14px 0 4px;border-top:1px solid #e3eaf5;margin-top:12px}
 .eds:first-of-type{border-top:0;margin-top:0}
@@ -126,7 +133,7 @@ body.editing #kids,body.room #kids{display:none}
 .col{display:grid;gap:8px}
 .fine{margin:8px 0 0;font-size:13px;color:#5a6f95}
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.linkout{margin-top:10px;font:13px/1.3 "DM Mono",monospace}
+.linkout{margin-top:10px;font:13px/1.3 "Work Sans",system-ui,sans-serif}
 body.editing .lay,body.editing .cta,body.editing .ttl{display:none}
 .note{position:fixed;inset:0;display:grid;place-items:center;background:rgba(15,30,60,.45);z-index:8;padding:20px}
 .nc{background:#fff;color:#13294f;border-radius:24px;padding:20px;width:min(340px,100%);text-align:center;font:400 18px/1.4 "Work Sans",sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -217,7 +224,7 @@ body.viewing #toast{bottom:calc(7vh + 130px)}
 .card [hidden],.pf [hidden],.ed [hidden]{display:none!important}
 body.editing.flow-tap .tools,body.editing.flow-photos .tools,body.editing.flow-decorate .tools{display:none}
 .cardh{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.cardh strong{font:400 20px/1 "Bowlby One",Impact,sans-serif;color:#2f6fe0}
+.cardh strong{font:700 19px/1.1 "Work Sans",system-ui,sans-serif;color:#2f6fe0}
 .tabs{display:flex;gap:4px;overflow-x:auto;margin:10px 0 2px;padding-bottom:2px}
 .tabs button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid #cbd8ee;background:#fff;color:#1d3a6b;font:600 13px "Work Sans",system-ui,sans-serif;cursor:pointer}
 .tabs button[aria-selected=true]{background:#2f6fe0;border-color:#2f6fe0;color:#fff}
@@ -244,7 +251,7 @@ body.flow-tap.editing .ttl{display:block}
 body.flow-tap.editing .lay .l,body.flow-tap.editing .lay .r{pointer-events:auto;cursor:pointer;outline:1.5px dashed rgba(255,255,255,.75);outline-offset:10px;border-radius:6px}
 /* flow: photos first */
 .pfs{margin:0;font:600 13px "Work Sans",system-ui,sans-serif;color:#5a6f95}
-.pf h2{margin:6px 0 6px;font:400 24px/1.05 "Bowlby One",Impact,sans-serif;color:#2f6fe0}
+.pf h2{margin:6px 0 6px;font:700 22px/1.15 "Work Sans",system-ui,sans-serif;color:#2f6fe0}
 .pfnav{justify-content:flex-end;margin-top:16px}
 #pfBack{margin-right:auto}
 @media (max-aspect-ratio:1/1){body.editing #toast{bottom:auto;top:max(14px,env(safe-area-inset-top))}}
@@ -1553,12 +1560,12 @@ async function saveBlob(blob,name){
 }
 bVid.addEventListener('click',async()=>{
   if(recBusy||!MT)return;recBusy=true;bVid.disabled=true;
-  try{await Promise.all([document.fonts.load('80px "Bowlby One"'),document.fonts.load('300 30px "Work Sans"'),document.fonts.load('italic 700 30px "Work Sans"')])}catch(e){}
+  try{await Promise.all([document.fonts.load('80px Limelight'),document.fonts.load('300 30px "Work Sans"'),document.fonts.load('italic 700 30px "Work Sans"')])}catch(e){}
   document.body.classList.add('rec');resize();
   const src=renderer.domElement,sc=Math.min(1,1280/Math.max(src.width,src.height)),W=Math.round(src.width*sc/2)*2,H=Math.round(src.height*sc/2)*2;
   const comp=document.createElement('canvas');comp.width=W;comp.height=H;const g=comp.getContext('2d'),pat=grainCv?g.createPattern(grainCv,'repeat'):null,snowC=$('#snow'),driftC=$('#drift');
   const port=H>W,ts=port?W*0.15:W*0.084,bs=port?W*0.042:W*0.0175;
-  const ttl=()=>{g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#efe3d9';g.font=`${ts}px "Bowlby One", Impact, sans-serif`;
+  const ttl=()=>{g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#efe3d9';g.font=`${ts}px Limelight, Georgia, serif`;
     if(port){g.fillText('Merry',W/2,H*0.05+ts*0.9);g.fillText('Christmas',W/2,H*0.05+ts*1.78)}else g.fillText('Merry Christmas',W/2,H*0.09+ts*0.82)};
   const txt=()=>{g.textBaseline='alphabetic';g.fillStyle='#fff';g.textAlign='left';let y=H*0.27+bs;const x=port?W*0.06:W*0.095,mw=port?W*0.52:bs*16;
     if(D.to){g.font=`600 ${bs}px "Work Sans", sans-serif`;g.fillText('Dear '+D.to+',',x,y);y+=bs*1.35}
@@ -1731,15 +1738,15 @@ function playJingle(){try{if(!ac)startAudio();ac.resume()}catch(e){return}
 
 /* a present opens to a gift tag with the wish */
 async function openTag(){
-  try{await document.fonts.load('40px Caveat')}catch(e){}
+  try{await Promise.all([document.fonts.load('700 30px "Work Sans"'),document.fonts.load('400 24px "Work Sans"')])}catch(e){}
   const g=noteImg.getContext('2d');g.clearRect(0,0,512,512);g.save();g.translate(250,270);g.rotate(-0.05);
   g.fillStyle='#ead7b5';g.beginPath();g.moveTo(-200,-160);g.lineTo(140,-160);g.lineTo(210,-90);g.lineTo(210,90);g.lineTo(140,160);g.lineTo(-200,160);g.closePath();g.fill();
   g.strokeStyle='rgba(120,80,40,.35)';g.lineWidth=2;g.setLineDash([6,6]);g.strokeRect(-186,-146,330,292);g.setLineDash([]);
   g.fillStyle='#fff';g.beginPath();g.arc(165,0,13,0,7);g.fill();g.strokeStyle='#b3301c';g.lineWidth=6;g.beginPath();g.moveTo(165,0);g.bezierCurveTo(230,-50,250,-170,290,-290);g.stroke();
   g.fillStyle='#4a2a1a';g.textAlign='left';let y=-100;
-  g.font='700 42px Caveat, cursive';g.fillText(D.to?'Dear '+D.to+',':'Merry Christmas!',-170,y);y+=50;
-  g.font='500 34px Caveat, cursive';for(const l of wrap(g,D.msg||'Wishing you a Christmas full of warmth and wonderful memories.',300).slice(0,5)){g.fillText(l,-170,y);y+=38}
-  g.font='700 34px Caveat, cursive';g.fillText('With love'+(D.from?', '+D.from:''),-170,Math.min(y+8,135));g.restore();
+  g.font='700 30px "Work Sans", sans-serif';g.fillText(D.to?'Dear '+D.to+',':'Merry Christmas!',-170,y);y+=50;
+  g.font='400 23px "Work Sans", sans-serif';for(const l of wrap(g,D.msg||'Wishing you a Christmas full of warmth and wonderful memories.',320).slice(0,5)){g.fillText(l,-170,y);y+=33}
+  g.font='italic 700 24px "Work Sans", sans-serif';g.fillText('With love'+(D.from?', '+D.from:''),-170,Math.min(y+8,135));g.restore();
   noteImg.style.borderRadius='16px';$('#noteTxt').textContent='';noteBox.hidden=false;$('#noteClose').focus();bell(1568,0.4);
   if(!wishOpened){wishOpened=true;if(mode==='view')showMessage(true)}}
 
