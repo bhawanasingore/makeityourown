@@ -209,6 +209,10 @@ body.editing.flow-tap .tools,body.editing.flow-photos .tools{display:none}
 @media (max-aspect-ratio:1/1),(max-width:700px){
   .card{left:0!important;right:0;top:auto!important;bottom:0;transform:none;width:auto;border-radius:22px 22px 0 0;max-height:62vh;overflow:auto;padding-bottom:max(16px,env(safe-area-inset-bottom))}
   body.cardopen .tapbar,body.cardopen #pf{display:none}}
+/* which test flow this is */
+.flowpick{position:fixed;top:12px;left:12px;z-index:8;display:flex;align-items:center;gap:8px;background:#fff;color:#1d3a6b;border-radius:999px;padding:4px 6px 4px 14px;font:600 13px "Work Sans",system-ui,sans-serif;box-shadow:0 4px 14px rgba(10,30,70,.3)}
+.flowpick[hidden]{display:none}
+.flowpick select{font:600 16px "Work Sans",system-ui,sans-serif;color:#2f6fe0;border:0;background:#eef3fb;border-radius:999px;padding:8px 10px;min-height:40px}
 /* flow: tap the tree */
 .tapx{position:fixed;top:14px;right:14px;z-index:6;background:#fff;box-shadow:0 4px 14px rgba(10,30,70,.3)}
 .tapbar{position:fixed;left:50%;transform:translateX(-50%);bottom:7vh;z-index:5;display:grid;gap:10px;justify-items:center;width:min(440px,calc(100vw - 24px))}
@@ -233,6 +237,7 @@ body.flow-tap.editing .lay .l,body.flow-tap.editing .lay .r{pointer-events:auto;
 .th small{font-weight:400;font-size:13px;color:#5a6f95}
 .dots{display:flex;gap:3px}.dots i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 </style>
+<div id="flowPick" class="flowpick" hidden><label for="flowSel">Test flow</label><select id="flowSel"><option value="panel">Side panel</option><option value="tap">Tap the tree</option><option value="photos">Photos first</option></select></div>
 <div id="tapUI" class="tapui" hidden>
   <button class="x tapx" id="tapX" type="button" aria-label="Done decorating">&times;</button>
   <div class="tapbar">
@@ -1138,8 +1143,13 @@ else{
 }
 
 /* ======== test flows for "Make it yours": ?flow=tap and ?flow=photos (default: the side panel) ======== */
-const FLOW=(()=>{const f=new URLSearchParams(location.search).get('flow');return f==='tap'||f==='photos'?f:'panel'})();
+const FLOW_ASK=new URLSearchParams(location.search).get('flow')||(location.hash.match(/^#flow-(\w+)/)||[])[1]||null;
+const FLOW=FLOW_ASK==='tap'||FLOW_ASK==='photos'?FLOW_ASK:'panel';
 document.body.classList.add('flow-'+FLOW);
+/* on test links, a small picker shows which flow this is and switches between them */
+if(FLOW_ASK){const fp_=$('#flowPick'),fs=$('#flowSel');fp_.hidden=false;fs.value=FLOW;
+  fs.addEventListener('change',()=>{const v=fs.value;let framed=true;try{framed=window.top!==window}catch(e){}
+    if(!framed&&/^https?:$/.test(location.protocol)){location.href=location.origin+'/?flow='+v}else{location.hash='flow-'+v;location.reload()}})}
 const tapUI=$('#tapUI'),cardEl=$('#card'),cardTabs=$('#cardTabs'),cardSw=$('#cardSw'),cardNote=$('#cardNote'),cardFile=$('#cardFile'),cardRm=$('#cardRm'),cardAdd=$('#cardAdd');
 const wishEl=$('#wish'),wTo=$('#wTo'),wMsg=$('#wMsg'),wFrom=$('#wFrom'),pfEl=$('#pf'),pfStep=$('#pfStep'),pfBack=$('#pfBack'),pfNext=$('#pfNext'),pfCount=$('#pfCount');
 const pTo=$('#pTo'),pMsg=$('#pMsg'),pFrom=$('#pFrom'),pfSecs=[...pfEl.querySelectorAll('section')];
