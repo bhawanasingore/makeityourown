@@ -31,7 +31,7 @@ body{margin:0;background:#296ed4;color:var(--ink);font:15px/1.55 "DM Mono",ui-mo
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 .paper{position:fixed;inset:0;pointer-events:none;background:var(--tex,none) 0 0/160px 160px}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 65%,rgba(10,40,120,.16) 100%)}
-#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#snow,#drift{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .lay{position:fixed;inset:0;pointer-events:none;font:300 clamp(16px,1.75vw,30px)/1.34 "Work Sans",system-ui,sans-serif;letter-spacing:.04em;color:#fff}
 .ttl{position:fixed;pointer-events:none;left:0;right:0;top:9vh;margin:0;text-align:center;font:400 clamp(48px,8.4vw,172px)/.95 "Bowlby One",Impact,sans-serif;letter-spacing:-.01em;color:#efe3d9;white-space:nowrap}
 .lay p{position:absolute;margin:0;max-width:17em}
@@ -67,6 +67,7 @@ body{margin:0;background:#296ed4;color:var(--ink);font:15px/1.55 "DM Mono",ui-mo
 </style>
 <div class="paper" id="paper"></div>
 <h1 class="ttl">Merry Christmas</h1>
+<canvas id="drift" aria-hidden="true"></canvas>
 <canvas id="c" aria-label="Interactive 3D Christmas tree. Move over the branches to brush them."></canvas>
 <div class="vig"></div>
 <div class="dim" id="dim"></div>
@@ -291,7 +292,7 @@ body.inkdark .ttl{color:#7a1f2b;text-shadow:0 3px 0 rgba(255,255,255,.55),0 0 24
 body.wallp .lay p{background:rgba(255,250,242,.86);color:#4a1820;padding:10px 14px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 body.wallp .lay em,body.wallp .lay strong{color:#7a1f2b}
 body.inkdark .ic{color:#4a1820;border-color:#4a1820;background:rgba(255,255,255,.45)}
-body.room #snow{display:none}
+body.room #snow,body.room #drift{display:none}
 body.room .ttl{z-index:1}
 /* decorate your own */
 .dctop{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:6px;background:rgba(255,255,255,.96);padding:6px;border-radius:999px;box-shadow:0 6px 20px rgba(10,30,70,.3)}
@@ -435,21 +436,41 @@ body.viewing .pvbar{bottom:calc(7vh + 70px);z-index:25}
 {
 const $=s=>document.querySelector(s);
 /* screen-wide snowfall, drawn on its own 2D layer */
-{const sc=$('#snow'),sx=sc.getContext('2d'),btn=$('#snowBtn');let W=0,H=0,fl=[],on=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+{const sc=$('#snow'),sx=sc.getContext('2d'),btn=$('#snowBtn'),dc=$('#drift'),dx=dc.getContext('2d');let W=0,H=0,fl=[],on=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   try{const v=localStorage.getItem('tree-snow');if(v)on=v==='on'}catch(e){}
   const mk=(f,y)=>{const z=Math.random();Object.assign(f,{x:Math.random()*W,y,r:0.8+z*z*3.4,v:16+z*58,sw:Math.random()*6.28,ss:0.5+Math.random()*0.8,sa:6+z*20,a:0.5+z*0.45,alive:true});return f};
+  /* the snowbank: a height per 4px column that grows as flakes land and melts away when snow is switched off */
+  const BW=4;let hb=new Float32Array(0),shape=new Float32Array(0),maxH=60,melting=false;
+  const sizeBank=()=>{const n=Math.ceil(W/BW)+2,old=hb;hb=new Float32Array(n);for(let i=0;i<n;i++)hb[i]=old.length?old[Math.min(old.length-1,Math.round(i*old.length/n))]:0;
+    maxH=Math.max(34,Math.min(96,H*(H>W?0.075:0.1)));shape=new Float32Array(n);const p1=Math.random()*6,p2=Math.random()*6;
+    for(let i=0;i<n;i++){const u=i/(n-1),e=Math.pow(Math.abs(u-0.5)*2,3);shape[i]=0.62+0.16*Math.sin(u*7.3+p1)+0.09*Math.sin(u*17+p2)+0.32*e}};
+  const bankAt=x=>{const i=Math.max(0,Math.min(hb.length-1,Math.round(x/BW)));return hb[i]};
+  const land=(x,r)=>{const c=Math.round(x/BW),sp=Math.round((7+r*4)/BW),A=r*r*34;let wsum=0;for(let k=-sp;k<=sp;k++)wsum+=sp+1-Math.abs(k);
+    for(let k=-sp;k<=sp;k++){const i=c+k;if(i<0||i>=hb.length)continue;const cap=maxH*shape[i],room=Math.max(0.12,1-hb[i]/cap);hb[i]=Math.min(cap,hb[i]+A*(sp+1-Math.abs(k))/wsum/BW*room)}};
+  const stepBank=dt=>{const n=hb.length;if(!n)return;
+    if(melting){let any=false;for(let i=0;i<n;i++){hb[i]=Math.max(0,hb[i]*Math.exp(-dt*1.6)-dt*10);if(hb[i]>0)any=true}if(!any)melting=false}
+    else{const k=Math.min(1,dt*1.5);let prev=hb[0];for(let i=1;i<n-1;i++){const cur=hb[i];hb[i]+=k*0.25*(prev+hb[i+1]-2*cur);prev=cur}}};
+  const drawBank=()=>{dx.clearRect(0,0,W,H);const n=hb.length;let top=0;for(let i=0;i<n;i++)if(hb[i]>top)top=hb[i];if(top<0.3)return;
+    const y=i=>H-hb[i]+1;dx.beginPath();dx.moveTo(-BW,H+2);dx.lineTo(-BW,y(0));for(let i=0;i<n;i++){const xm=i*BW,xn=(i+1)*BW;dx.quadraticCurveTo(xm,y(i),(xm+xn)/2,(y(i)+y(Math.min(n-1,i+1)))/2)}
+    dx.lineTo(W+BW,H+2);dx.closePath();
+    const g=dx.createLinearGradient(0,H-top,0,H);g.addColorStop(0,'#ffffff');g.addColorStop(0.45,'#f3f7fd');g.addColorStop(1,'#d5e3f6');
+    dx.save();dx.shadowColor='rgba(8,34,100,.28)';dx.shadowBlur=14;dx.shadowOffsetY=-2;dx.fillStyle=g;dx.fill();dx.restore();
+    dx.save();dx.clip();dx.strokeStyle='rgba(150,180,225,.55)';dx.lineWidth=3;dx.translate(0,4);dx.beginPath();for(let i=0;i<n;i++){const xx=i*BW;i?dx.lineTo(xx,y(i)):dx.moveTo(xx,y(i))}dx.stroke();dx.restore()};
   const size=()=>{const D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;sc.width=W*D;sc.height=H*D;sx.setTransform(D,0,0,D,0,0);
+    dc.width=W*D;dc.height=H*D;dx.setTransform(D,0,0,D,0,0);sizeBank();
     const n=Math.round(Math.min(280,W*H/4800));fl=Array.from({length:n},()=>{const f=mk({},Math.random()*H);f.alive=on;return f})};
   const show=()=>{btn.dataset.tip=on?'Snow: on':'Snow: off';btn.setAttribute('aria-label',btn.dataset.tip);btn.setAttribute('aria-pressed',on)};
   btn.addEventListener('click',()=>{on=!on;show();try{localStorage.setItem('tree-snow',on?'on':'off')}catch(e){}
-    if(on)for(const f of fl)if(!f.alive)mk(f,-Math.random()*H*0.7)});
+    if(on){melting=false;hb.fill(0);for(const f of fl)if(!f.alive)mk(f,-Math.random()*H*0.7)}else melting=true});
   size();show();let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(size,150)});
   let last=performance.now();
   const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(0.05,(now-last)/1000);last=now;sx.clearRect(0,0,W,H);sx.fillStyle='#fff';
+    stepBank(dt);
     for(const f of fl){if(!f.alive)continue;f.y+=f.v*dt;f.sw+=dt*f.ss;
+      if(on&&f.y>0){const px=f.x+Math.sin(f.sw)*f.sa;if(f.y>=H-bankAt(px)+f.r*0.5){land(px,f.r);mk(f,-8);continue}}
       if(f.y>H+8){if(on)mk(f,-8);else{f.alive=false;continue}}
       sx.globalAlpha=f.a;sx.beginPath();sx.arc(f.x+Math.sin(f.sw)*f.sa,f.y,f.r,0,6.2832);sx.fill()}
-    sx.globalAlpha=1};
+    sx.globalAlpha=1;drawBank()};
   requestAnimationFrame(tick)}
 let grainCv=null;
 try{const N=160,c=document.createElement('canvas');grainCv=c;c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),d=im.data;
@@ -1392,7 +1413,7 @@ bVid.addEventListener('click',async()=>{
   try{await Promise.all([document.fonts.load('80px "Bowlby One"'),document.fonts.load('300 30px "Work Sans"'),document.fonts.load('italic 700 30px "Work Sans"')])}catch(e){}
   document.body.classList.add('rec');resize();
   const src=renderer.domElement,sc=Math.min(1,1280/Math.max(src.width,src.height)),W=Math.round(src.width*sc/2)*2,H=Math.round(src.height*sc/2)*2;
-  const comp=document.createElement('canvas');comp.width=W;comp.height=H;const g=comp.getContext('2d'),pat=grainCv?g.createPattern(grainCv,'repeat'):null,snowC=$('#snow');
+  const comp=document.createElement('canvas');comp.width=W;comp.height=H;const g=comp.getContext('2d'),pat=grainCv?g.createPattern(grainCv,'repeat'):null,snowC=$('#snow'),driftC=$('#drift');
   const port=H>W,ts=port?W*0.15:W*0.084,bs=port?W*0.042:W*0.0175;
   const ttl=()=>{g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#efe3d9';g.font=`${ts}px "Bowlby One", Impact, sans-serif`;
     if(port){g.fillText('Merry',W/2,H*0.05+ts*0.9);g.fillText('Christmas',W/2,H*0.05+ts*1.78)}else g.fillText('Merry Christmas',W/2,H*0.09+ts*0.82)};
@@ -1402,7 +1423,7 @@ bVid.addEventListener('click',async()=>{
     g.textAlign='right';const xr=port?W*0.94:W*0.89;let yr=(port?H*0.37:H*0.31)+bs;
     if(D.msg||D.to||D.from){g.font=`300 ${bs}px "Work Sans", sans-serif`;g.fillText(D.from?'With love,':'With love',xr,yr);if(D.from){g.font=`italic 700 ${bs}px "Work Sans", sans-serif`;g.fillText(D.from,xr,yr+bs*1.35)}}
     else{g.font=`300 ${bs}px "Work Sans", sans-serif`;g.fillText('make it yours and share it with',xr,yr);g.font=`italic 700 ${bs}px "Work Sans", sans-serif`;g.fillText('someone special',xr,yr+bs*1.35)}};
-  recDraw=()=>{g.fillStyle='#296ed4';g.fillRect(0,0,W,H);if(pat){g.fillStyle=pat;g.fillRect(0,0,W,H)}ttl();g.drawImage(src,0,0,W,H);g.drawImage(snowC,0,0,W,H);txt()};
+  recDraw=()=>{g.fillStyle='#296ed4';g.fillRect(0,0,W,H);if(pat){g.fillStyle=pat;g.fillRect(0,0,W,H)}ttl();g.drawImage(driftC,0,0,W,H);g.drawImage(src,0,0,W,H);g.drawImage(snowC,0,0,W,H);txt()};
   recDraw();
   document.body.classList.add('rec');resize();
   const ov=$('#recov'),bar=$('#recBar');ov.hidden=false;bar.style.width='0%';
