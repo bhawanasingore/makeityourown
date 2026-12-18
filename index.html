@@ -1017,6 +1017,12 @@ function bell(f,v=0.5){if(!soundOn||!ac)return;const t=ac.currentTime;v*=FE.bell
 function pop(){if(!soundOn||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(90,t+0.12);
   g.gain.setValueAtTime(0.4,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(g);g.connect(bus);o.start(t);o.stop(t+0.22)}
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+/* haptic ticks while a finger brushes through the branches (phones that allow vibration, e.g. Android) */
+let byTouch=false,hapAcc=0,hapLast=0;
+addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch'},true);addEventListener('pointermove',e=>{if(e.pointerType==='touch')byTouch=true;else if(e.pointerType==='mouse')byTouch=false},true);
+const brushHaptics=(dt,r,on)=>{if(!on||!byTouch||!navigator.vibrate||r<0.3){hapAcc=0;return}
+  hapAcc+=Math.min(4,r)*dt*4;const now=performance.now();
+  if(hapAcc>=1&&now-hapLast>45){hapAcc=0;hapLast=now;try{navigator.vibrate(Math.round(4+Math.min(8,r*2)))}catch(e){}}};
 
 /* ---- controls ---- */
 const sndBtn=$('#snd'),modeBtn=$('#mode'),NAMES=['off','warm white','multicolour','chase'];let modeT=2;
@@ -1239,7 +1245,7 @@ function frame(){
   if(hov&&!recBusy){lastT=t;controls.autoRotate=false}else if(recBusy||(!reduce&&t-lastT>4&&mode!=='edit'))controls.autoRotate=true;
 
   const n=dt>0.025?2:1;let r=0;for(let i=0;i<n;i++){r=stepBranches(dt/n);stepBaubles(dt/n)}
-  rus+=(r-rus)*Math.min(1,dt*10);
+  rus+=(r-rus)*Math.min(1,dt*10);brushHaptics(dt,rus,handOn);
   const carrying=grab&&!grab.o.attached;hkU.uShow.value+=((carrying?1:0)-hkU.uShow.value)*Math.min(1,dt*8);
   if(hkU.uShow.value>0.01){hooks.forEach((h,i)=>{hookW(h,h.W);hkPos[i*3]=h.W.x;hkPos[i*3+1]=h.W.y;hkPos[i*3+2]=h.W.z;hkSt[i]=h.o?0:(grab&&grab.near===h?2:1)});
     hkGeo.attributes.position.needsUpdate=true;hkGeo.attributes.aSt.needsUpdate=true}
