@@ -1016,7 +1016,12 @@ function bell(f,v=0.5){if(!soundOn||!ac)return;const t=ac.currentTime;v*=FE.bell
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*v*0.35,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+0.05)})}
 function pop(){if(!soundOn||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(90,t+0.12);
   g.gain.setValueAtTime(0.4,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(g);g.connect(bus);o.start(t);o.stop(t+0.22)}
-const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+/* haptics: Android vibrates; iPhones (where no browser may vibrate) get the system tick of a hidden on/off switch, which iOS 18+ plays on taps */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let iosLast=0;
+const iosTick=()=>{const now=performance.now();if(now-iosLast<60)return;iosLast=now;
+  try{const l=document.createElement('label'),i=document.createElement('input');l.setAttribute('aria-hidden','true');l.style.display='none';i.type='checkbox';i.tabIndex=-1;i.setAttribute('switch','');l.appendChild(i);document.head.appendChild(l);l.click();l.remove()}catch(e){}};
+const buzz=()=>{try{if(navigator.vibrate)navigator.vibrate(8);else if(IOS)iosTick()}catch(e){}};
 /* haptic ticks while a finger brushes through the branches (phones that allow vibration, e.g. Android) */
 let byTouch=false,hapAcc=0,hapLast=0;
 addEventListener('pointerdown',e=>{byTouch=e.pointerType==='touch'},true);addEventListener('pointermove',e=>{if(e.pointerType==='touch')byTouch=true;else if(e.pointerType==='mouse')byTouch=false},true);
@@ -1524,7 +1529,7 @@ function buildWreath(){if(wreathDone)return;wreathDone=true;
 function openNote(o){
   noteImg.style.borderRadius='';buildWreath();
   const c=faceCanvas(o,512,!hidePhotos),g=noteImg.getContext('2d');g.clearRect(0,0,512,512);g.save();g.beginPath();g.arc(256,256,256,0,7);g.clip();g.drawImage(c,0,0);g.restore();
-  $('#noteTxt').textContent=o.note||(o.k>=0?ICONS[o.k]:'');noteBox.hidden=false;$('#noteClose').focus();bell(o.f,0.7);
+  $('#noteTxt').textContent=o.note||(o.k>=0?ICONS[o.k]:'');noteBox.hidden=false;buzz();$('#noteClose').focus();bell(o.f,0.7);
 }
 const closeNote=()=>{noteBox.hidden=true};
 $('#noteClose').addEventListener('click',closeNote);noteBox.addEventListener('click',e=>{if(e.target===noteBox)closeNote()});
@@ -1720,7 +1725,7 @@ function showIntro(){
 function hideIntro(now){introT.forEach(clearTimeout);document.body.classList.remove('introon');if(now||introEl.hidden){introEl.hidden=true;introEl.className='intro';return}
   introEl.classList.add('bye');introT=[setTimeout(()=>{introEl.hidden=true;introEl.className='intro'},950)]}
 introSnd.addEventListener('click',()=>{introSound=!introSound;introSnd.setAttribute('aria-pressed',introSound);introSnd.querySelector('span').textContent=introSound?'Sound on':'Sound off'});
-introOpen.addEventListener('click',()=>{hideIntro(false);
+introOpen.addEventListener('click',()=>{buzz();hideIntro(false);
   if(introSound){try{if(!ac)startAudio();ac.resume();soundOn=true;tip(sndBtn,'Sound: on');sndBtn.setAttribute('aria-pressed',true)}catch(e){}}
   setTimeout(lightUp,380)});
 
